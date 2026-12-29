@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>点钞计算器 · 界面与交互改版方案 v5</title>
+<style>
+:root{
+  --bg:#F4F5F7; --card:#FFFFFF; --line:#E6E8EC; --line-soft:#F1F3F6;
+  --ink:#1A1D21; --sub:#5B6169; --mut:#9BA1A9; --dim:#A8AEB6;
+  --acc:#2F6FEB; --acc-h:#1F5BD8; --acc-w:#EAF1FE;
+  --warn:#A86412; --warn-bg:#FBF3E6; --warn-ln:#EEDFC4;
+  --ok:#1D7A4C; --ok-bg:#ECF6F0;
+  --bad:#B42318;
+  --ui:"Microsoft YaHei","Segoe UI",sans-serif;
+  --mono:"Consolas","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#FAFBFC;color:var(--ink);font-family:var(--ui);font-size:13px;line-height:1.62}
+body{padding:36px 28px 80px}
+.doc{max-width:1400px;margin:0 auto}
+h1{font-size:22px;font-weight:700;margin:0 0 6px;letter-spacing:-.2px}
+h2{font-size:16px;font-weight:700;margin:46px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:13.5px;font-weight:700;margin:24px 0 8px}
+h4{font-size:12.5px;font-weight:700;margin:16px 0 6px;color:var(--sub)}
+p{margin:6px 0;color:var(--sub)}
+.lead{color:var(--sub);font-size:13px;max-width:1000px}
+code{font-family:var(--mono);font-size:11.5px;background:#F2F4F7;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:#2A2F36;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#F7F8FA;font-weight:700;color:var(--sub);font-size:11.5px}
+td code{background:none;border:none;padding:0;font-size:11px}
+.p0{color:var(--bad);font-weight:700}
+.p1{color:#8A5A10;font-weight:700}
+.p2{color:#6B7480;font-weight:700}
+.tagp{display:inline-block;font-size:10px;line-height:15px;padding:0 5px;border-radius:3px;border:1px solid #F0C9C4;background:#FCEDEB;color:var(--bad);font-weight:700;vertical-align:1px}
+.tagp.p1{background:#FFF6E8;border-color:#F0DCC0;color:#8A5A10}
+.tagp.p2{background:#F1F3F6;border-color:#E2E7EE;color:#6B7480}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:14px 0 4px}
+.note{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:12.5px;color:var(--sub)}
+.note b{color:var(--ink);display:block;margin-bottom:5px;font-size:12.5px}
+.note.win7{border-color:#F0DCC0;background:#FFFCF6}
+.note.win7 b{color:#8A5A10}
+.tok{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.sw{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.sw .chip{height:40px}
+.sw .meta{padding:6px 9px;font-size:11px;color:var(--sub);line-height:1.45}
+.sw b{display:block;font-size:11.5px;color:var(--ink)}
+.sw i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--mut)}
+.rule{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0}
+.rule b{color:var(--ink)}
+pre{background:#F7F8FA;border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;font-family:var(--mono);font-size:11.5px;line-height:1.7;color:#2A2F36;margin:10px 0}
+pre code{background:none;border:none;padding:0;white-space:pre;font-size:11.5px}
+
+/* ===== 对照工具条 ===== */
+.toolbar{display:flex;flex-wrap:wrap;gap:18px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin:14px 0 16px;position:sticky;top:0;z-index:40;box-shadow:0 4px 14px rgba(22,31,44,.06)}
+.grp{display:flex;align-items:center;gap:8px}
+.grp .lb{font-size:11.5px;color:#6B7480}
+.seg{display:inline-flex;background:#EDF1F6;border-radius:6px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;font:inherit;font-family:var(--ui);font-size:11.5px;color:var(--sub);padding:4px 11px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.seg button:hover{background:#E4E9F0}
+.seg button.on{background:#fff;color:var(--acc);font-weight:700;box-shadow:0 1px 2px rgba(24,35,50,.12)}
+.tbhint{margin-left:auto;font-size:11px;color:#8A929B}
+.stages{display:flex;gap:28px;align-items:flex-start;overflow-x:auto;padding:4px 0 10px}
+.stage{flex:0 0 auto}
+.cap{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px 8px;font-size:11.5px;color:#6B7480}
+.cap b{font-size:12.5px;color:var(--ink)}
+.cap .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#C7CDD5;margin-right:6px;vertical-align:1px}
+.cap .dot.on{background:var(--acc)}
+.vp{position:relative}
+.win{width:484px;height:622px;position:relative;overflow:hidden;border-radius:12px;background:#F7F8FA;border:1px solid #E0E4E9;box-shadow:0 14px 34px rgba(22,31,44,.12);transform-origin:top left;font-family:var(--ui);color:#1B1F24}
+.ab{position:absolute}
+.badge{width:15px;height:15px;border-radius:50%;background:var(--acc);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(47,111,235,.35);z-index:20}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<h1>点钞计算器 · 界面与交互改版方案 v5</h1>
+<p class="lead">依据：<code>点钞计算器_双栏.ahk</code>（3950 行，双栏主力版）的 GUI 分段实测坐标、<code>design_dual/设计规范_双栏.html</code>（v1）、<code>design_dual/预览_界面审查_v4.html</code>（v4）。本轮只出方案，<b>未改动脚本</b>；云沙箱为 Linux，无法编译或真机验收，所有结论标注了来源行号与验证方式。基准坐标系仍为 <b>484×622</b>（1× 逻辑像素），沿用现有 <code>wx()/sx()</code> 缩放体系，1× / 1.5× / 最大化 / 历史 四态共享同一套数字。</p>
+
+<div class="notes">
+  <div class="note"><b>一句话方向</b>不动结构、不动业务，只做三件事：<b>把主次建起来</b>（唯一实心主按钮 + 两档字号 + 单一主色）、<b>把焦点说清楚</b>（2px 主色焦点框 + 区域顶线 + 就地状态行）、<b>把噪声压下去</b>（去红块、去键帽方块、收灰阶、并圆角）。</div>
+  <div class="note"><b>三条硬约束（继承 v1）</b>左点钞 / 右累加同顶同底；两栏历史互不干扰；未激活侧只压灰，不隐藏、不改内容。另加一条：<b>零弹窗</b>——所有引导走"就地占位 + 状态行 + 焦点"，不新增任何提示气泡或确认对话框。</div>
+  <div class="note win7"><b>Win7 32 位红线</b>只允许 <code>Microsoft YaHei</code> / <code>Segoe UI</code> / <code>Consolas</code>（Win7 自带）；不依赖 DWM 圆角、不依赖 Segoe MDL2 图标字体、不做阴影与动效；<b>自绘消息结构体偏移必须按 <code>A_PtrSize</code> 计算</b>——现有代码是 64 位硬编码，32 位下会整窗不自绘（见第 7 节 P0-1）。</div>
+</div>
+
+<h2 id="s0">0 · 结论速览</h2>
+<p>把"显老气"拆成 10 条可验证的现象，每条对应一个处方与源码位置。编号与第 4 节布局稿里的蓝点一致。</p>
+<table>
+  <tr><th style="width:34px">#</th><th style="width:170px">现象</th><th>证据（源码位置 / 实测值）</th><th style="width:250px">处方</th><th style="width:48px">优先</th></tr>
+  <tr><td>1</td><td>主操作没有权重</td><td>「加入累加」与「清空」「撤销」同为白底 1px 描边（<code>BuildGui:333 / 336 / 339</code>）；渲染器里的实心主按钮分支 <code>btnpri</code>（<code>OnDrawItem:3552</code>）<b>从未被使用</b></td><td>唯一实心主色按钮 112×34，右上角带 <code>Ins</code> 键位徽标；次级一律描边/幽灵</td><td class="p0">P0</td></tr>
+  <tr><td>2</td><td>焦点看不见</td><td>聚焦时 <code>PaintEditFrame</code> 直接 <code>return</code>（<code>3734–3743</code>），连 1px 边都不画；只剩底色 <code>#F5F9FF</code> 与行带 <code>#F2F7FF</code>，与白底反差 1.03:1</td><td>焦点格改 <b>2px #2F6FEB</b> 描边、白底；焦点行加浅蓝底 + 左缘 2px 主色竖条</td><td class="p0">P0</td></tr>
+  <tr><td>3</td><td>字号小、档位多</td><td>7pt 键帽（<code>DrawBtn2H:3635</code>）/ 8pt 历史（<code>439,450</code>）/ 9pt 表头与按钮（<code>258,316,325</code>）/ 10pt 正文 / 20pt 合计 = 5 档；7pt 中文≈9.3px</td><td>收到 <b>3 档 + 1 大号</b>：9 / 10 / 11pt，合计 22pt；键帽只留 8.5pt 徽标</td><td class="p0">P0</td></tr>
+  <tr><td>4</td><td>键帽塞进按钮</td><td><code>DrawBtn2H:3628–3667</code> 在 34px 按钮里画 7pt 键帽块 + 9pt 名称，共 5 个按钮</td><td>键帽降级为按钮内一枚 8.5pt 浅色徽标（无边框方块），或直接进状态行</td><td class="p0">P0</td></tr>
+  <tr><td>5</td><td>红色警示块</td><td>2 角提醒是 24px 高整块 <code>#C0392B</code> 白字（<code>326</code>），且与合计大写互斥（<code>UpdateWarn2Jiao:1012–1020</code>）</td><td>2 角行整行琥珀底 + 面额/金额转琥珀 <code>#A86412</code>，状态行补一句；结果区不再跳变，红留给真错误</td><td class="p1">P1</td></tr>
+  <tr><td>6</td><td>激活指示错位</td><td>40×2 下划线（<code>254–255</code>）配 188 / 236 宽卡片；未激活标题 <code>#9AA1A9</code>（<code>SetPaneIndicator:810</code>）比未激活正文 <code>#767E88</code>（<code>3198</code>）更淡</td><td>激活区改<b>整卡宽 2px 主色顶线</b>；未激活卡面下沉到 <code>#EEF0F3</code>，标题与正文统一 <code>#A8AEB6</code></td><td class="p1">P1</td></tr>
+  <tr><td>7</td><td>底部 32px 死白</td><td>最后一个控件到 y=590（<code>333 + 34</code>），窗高 622，底部 590–622 全空</td><td>操作条上移到 560，省出的 32px 给<b>状态行（16px）</b>+ 结果卡（77→82）</td><td class="p1">P1</td></tr>
+  <tr><td>8</td><td>文案含操作手册</td><td><code>"Ins|加入累加"</code>、<code>"Del×2|清空"</code>（<code>333/336</code>）；<code>"真的有2角吗？"</code>（<code>326</code>）</td><td>按钮只说动词；键位以徽标/状态行呈现；口语告警改为「核对」</td><td class="p0">P0</td></tr>
+  <tr><td>9</td><td>没有空态与反馈</td><td>全窗无一句"从哪开始"；<code>Ins</code> 无值静默 <code>return</code>（<code>1526</code>），累加满 19 行静默 <code>return</code>（<code>1543</code>）；<code>gHintCtls</code> 初始化后从未 push（<code>37 / 625</code>）</td><td>一条<b>就地状态行</b>按 8 种情境换文案（第 5 节），首次启动写 <code>GUIDED=1</code> 后转常规</td><td class="p0">P0</td></tr>
+  <tr><td>10</td><td>历史面板割裂</td><td>遮罩只盖 58–464（<code>OpenHist:2128</code>），下方结果区仍显示当前合计；记录列 348 宽、金额是字符串尾巴（<code>2132</code>）</td><td>遮罩铺到 58–554 覆盖结果区；记录行拆「时间左 / 金额右对齐 452」</td><td class="p1">P1</td></tr>
+</table>
+
+<h2 id="s1">1 · 现状诊断：为什么显老气</h2>
+<p>不是"配色不好看"的问题——现有色板（<code>#F7F8FA / #FFFFFF / #2F6FEB</code>）已经是这一代工具界面的值。真正让它显旧的是四件事：<b>没有主次</b>、<b>没有焦点</b>、<b>密度靠缩字换</b>、<b>每一种控件都是同一种"白底 + 1px 描边"</b>。以下按四组列出，全部可对着源码核对。</p>
+
+<h3>A · 视觉语言：所有东西一样响</h3>
+<table>
+  <tr><th style="width:150px">现象</th><th>实测与位置</th><th style="width:330px">为什么显旧</th></tr>
+  <tr><td>没有主按钮</td><td>10 个可点元素全是 <code>btn2</code> / <code>btn2h</code>：白底、<code>1px #E8EAEE</code>、<code>#5C636B</code> 字（<code>329–341, 419–427</code>）。<code>btnpri</code>（墨色实心）只有渲染分支没有控件。</td><td>界面没有"下一步"，眼睛无处落。这是"看不出一眼怎么用"的第一原因。</td></tr>
+  <tr><td>五档字号</td><td>7 / 8 / 9 / 10 / 20pt；7pt 中文仅 9.3px（96dpi）。键帽文字 44–60px 宽要塞进 50–74px 按钮。</td><td>小字号换密度是 2005–2012 年工具软件的做法；现代界面的做法是"减内容 + 提字号"。</td></tr>
+  <tr><td>描边主导</td><td>2 张卡框 + 结果卡框 + 9 个输入框四边（<code>PaintEditFrame:3748–3753</code>）+ 8 条行线 + 3 条组线 + 汇总条 + 4 条通栏分割线 + 5 个按钮描边 + 5 个键帽描边</td><td>灰线总量超过数字总量。空表时整块像电子表格，数字被框线压住。</td></tr>
+  <tr><td>圆角/高度不成体系</td><td>圆角 3 / 5 / 6 / 10 / 12（窗口 24 直径，<code>ShapeWin:3802</code>）；控件高 16 / 18 / 19 / 22 / 34</td><td>"每个控件单独调过"的痕迹，拼装感强。</td></tr>
+  <tr><td>语义色误用</td><td>2 角提醒是整块 <code>#C0392B</code>（<code>326</code>），是全场唯一的高饱和面；而真正的差额异常用 <code>#B4690E</code>（<code>1517</code>）反而更淡</td><td>红色出现在"提醒"上，用户学会忽略红；真正要看的差额警示被削弱。</td></tr>
+  <tr><td>七个近似灰</td><td><code>C_LINE #E8EAEE</code> / <code>C_FRAME #E2E5E9</code> / <code>C_LINE2 #F0F2F5</code> / <code>C_ROWLN #F2F4F7</code> / <code>C_INACTLN #E9EDF2</code> / <code>C_PANEOFFLN #E6EAEF</code> / <code>C_DIMLINE #E9EDF2</code>（<code>72–86</code>）</td><td>相邻灰差 1–3%，屏幕上看不出意图，只觉得"脏、发闷"。</td></tr>
+</table>
+
+<h3>B · 层级与焦点：不知道现在在哪</h3>
+<table>
+  <tr><th style="width:150px">现象</th><th>实测与位置</th><th style="width:330px">后果</th></tr>
+  <tr><td>焦点等于没有</td><td><code>PaintEditFrame</code> 在 <code>h = gFocusEdit</code> 时 <code>return</code>（<code>3742–3743</code>）；<code>MoveFocusBar</code> 只把底色换成 <code>#F5F9FF</code>（<code>926</code>）；点钞行另有 <code>#F2F7FF</code> 行带（<code>312</code>）</td><td>盲打时唯一的定位线索是闪烁的插入符。这是最该修的一条。</td></tr>
+  <tr><td>激活区指示错位</td><td>下划线 40×2 在 <code>(20,55)</code> 与 <code>(228,55)</code>（<code>254–255</code>），而卡片宽 188 / 236</td><td>像一段没对齐的 tab 下划线，读者不知道它标记什么范围。</td></tr>
+  <tr><td>灰阶倒挂</td><td>未激活标题 <code>#9AA1A9</code>（2.9:1），未激活正文 <code>#767E88</code>（4.1:1）</td><td>标题比内容更淡 → 看起来"标题禁用、内容可用"，与真实状态相反。</td></tr>
+  <tr><td>激活判据不唯一</td><td>标题字色 + 40px 下划线 + 卡面 <code>#F3F5F8</code> + 文字 <code>#767E88</code> 四重变化，但强度相近（卡面与页底只差 2%）</td><td>远看两栏一样响，近看未激活栏又灰到读不清——v4 已指出的"中间态"仍在。</td></tr>
+</table>
+
+<h3>C · 结构与留白：上下松、中间挤</h3>
+<table>
+  <tr><th style="width:150px">现象</th><th>实测与位置</th><th style="width:330px">后果</th></tr>
+  <tr><td>底部 32px 死白</td><td>操作条 <code>y=556, h=34</code>（<code>333–341, 422–427</code>）→ 到 590；窗高 622，590–622 无任何控件</td><td>视觉重心被"吊"在上面，下方空荡，整窗显得没做完。</td></tr>
+  <tr><td>键帽双层按钮</td><td><code>DrawBtn2H:3628–3667</code>：按钮内上半是 7pt 键帽块（圆角 3），下半是 9pt 名称，可用文字高度不足 16px</td><td>这是最典型的"老式工具栏"图形；5 个按钮重复 5 次。</td></tr>
+  <tr><td>卡片内边距不匀</td><td>表头 y=64，卡片顶 58（只 6px）；最后一行底 458，卡片底 464（6px）；而合计卡内 473 / 476 / 517 挤在 77px 里</td><td>顶边紧、中间密、底部又空。留白不成比例，读起来"用力不均"。</td></tr>
+  <tr><td>两栏不等距</td><td>左卡 20–208（188）、右卡 228–464（236）、卡缝 20px，而左右页边也是 20px</td><td>卡缝与页边同宽，两栏看起来像"两张独立的卡"，而不是"一个界面的两栏"。</td></tr>
+</table>
+
+<h3>D · 文案与引导：需要人教</h3>
+<table>
+  <tr><th style="width:150px">现象</th><th>实测与位置</th><th style="width:330px">后果</th></tr>
+  <tr><td>按钮里写操作手册</td><td><code>"Ins|加入累加"</code>、<code>"Del×2|清空"</code>、<code>"Ctrl+Z|撤销"</code>（<code>333/336/339</code>）</td><td>「×2」要解释才懂；键位与动作混在同一行，扫读时两件事抢一个位置。</td></tr>
+  <tr><td>口语化告警</td><td><code>"真的有2角吗？"</code>（<code>326</code>）</td><td>柜面场景下显得不专业，且是"问句"，用户要停下来想怎么回答。</td></tr>
+  <tr><td>零空态、零反馈</td><td>首启左侧 9 行全空、右侧 38 个空格；<code>Ins</code> 在合计为 0 时静默返回（<code>1526</code>）；累加满 19 行静默返回（<code>1543</code>）；历史面板只在覆盖前给一行字（<code>2315</code>）</td><td>"没反应"是最伤上手的反馈——用户会以为卡了或坏了。</td></tr>
+  <tr><td>快捷键常驻提示缺失</td><td><code>gHintCtls := []</code>（<code>37 / 625</code>）从未 push；<code>keycap</code> 渲染分支（<code>3519</code>）无控件使用；历史面板提示位只剩覆盖警告</td><td>v4 的 8 键帽条被删掉后，<code>PgUp/PgDn 切区</code>、<code>Tab 换列</code>、<code>Enter 报数</code> 全无入口提示。</td></tr>
+</table>
+
+<div class="rule"><b>另需修正：规范与实现已脱节。</b><code>设计规范_双栏.html</code> 仍写"整窗 820×660、两区各 388"，而实际是 484×622、188/236；v4 的 10 项里，第 1 / 5 / 6 项已落地，第 2 项部分落地（卡面与字色已换、顶线未做），第 3 / 7 / 8 / 9 / 10 项未落地。本方案落地时需一次性把三份文档对齐（见第 8 节末）。</div>
+
+<h2 id="s2">2 · 视觉方向 v5</h2>
+<p>方向：<b>浅色、细线、单一主色、数字等宽、只用一个实心按钮</b>。目标不是"高级感"，而是"柜面 3 米外能看出主次，坐下一分钟能自己开始"。</p>
+
+<h3>2.1 色彩 token（14 个，全部 Win7 安全）</h3>
+<div class="tok">
+  <div class="sw"><div class="chip" style="background:#F4F5F7"></div><div class="meta"><b>bg 页面底</b><i>#F4F5F7</i><br>窗底；比卡片低一档</div></div>
+  <div class="sw"><div class="chip" style="background:#FFFFFF"></div><div class="meta"><b>card 卡面</b><i>#FFFFFF</i><br>激活卡、结果卡</div></div>
+  <div class="sw"><div class="chip" style="background:#EEF0F3"></div><div class="meta"><b>card-off 未激活卡</b><i>#EEF0F3</i><br>下沉，不再用半透明</div></div>
+  <div class="sw"><div class="chip" style="background:#E6E8EC"></div><div class="meta"><b>line 描边</b><i>#E6E8EC</i><br>卡片、输入框、次按钮</div></div>
+  <div class="sw"><div class="chip" style="background:#F1F3F6"></div><div class="meta"><b>line-soft 行线</b><i>#F1F3F6</i><br>表格行分隔</div></div>
+  <div class="sw"><div class="chip" style="background:#2F6FEB"></div><div class="meta"><b>acc 主色</b><i>#2F6FEB</i><br>主按钮、焦点框、顶线、选中</div></div>
+  <div class="sw"><div class="chip" style="background:#1F5BD8"></div><div class="meta"><b>acc-hover</b><i>#1F5BD8</i><br>按下 #1A4CC0</div></div>
+  <div class="sw"><div class="chip" style="background:#EAF1FE"></div><div class="meta"><b>acc-weak</b><i>#EAF1FE</i><br>选中段底、焦点行底</div></div>
+  <div class="sw"><div class="chip" style="background:#1A1D21"></div><div class="meta"><b>ink 正文</b><i>#1A1D21</i><br>标题、数字</div></div>
+  <div class="sw"><div class="chip" style="background:#5B6169"></div><div class="meta"><b>sub 次要</b><i>#5B6169</i><br>标签、次按钮</div></div>
+  <div class="sw"><div class="chip" style="background:#7B828B"></div><div class="meta"><b>cap 表头</b><i>#7B828B</i><br>表头、结果标签（5.0:1）</div></div>
+  <div class="sw"><div class="chip" style="background:#A8AEB6"></div><div class="meta"><b>dim 压灰</b><i>#A8AEB6</i><br>未激活侧全部文字</div></div>
+  <div class="sw"><div class="chip" style="background:#A86412"></div><div class="meta"><b>warn 提醒</b><i>#A86412</i><br>2 角核对、差额≠0；底 #FBF3E6</div></div>
+  <div class="sw"><div class="chip" style="background:#1D7A4C"></div><div class="meta"><b>ok 相符</b><i>#1D7A4C</i><br>差额为 0；底 #ECF6F0</div></div>
+</div>
+<p><b>灰阶只保留 4 档</b>（line / line-soft / cap / dim），删掉 <code>C_FRAME</code>、<code>C_LINE2</code>、<code>C_INACTLN</code>、<code>C_PANEOFFLN</code> 四个重复灰。<b>红只留给真错误</b>（<code>#B42318</code>），2 角提醒降级为琥珀。</p>
+
+<h3>2.2 字号与字体（5 档 → 4 档）</h3>
+<table>
+  <tr><th style="width:120px">角色</th><th style="width:180px">字体</th><th style="width:110px">字号 / 字重</th><th>用途</th></tr>
+  <tr><td>应用 / 区域标题</td><td>Microsoft YaHei</td><td>11pt / 700（≈14.7px）</td><td>「点钞计算器」「点钞」「累加」</td></tr>
+  <tr><td>正文与数字</td><td>Microsoft YaHei / Consolas</td><td>10pt / 400（数字 700）</td><td>面额名、输入值、行内金额、大写</td></tr>
+  <tr><td>说明</td><td>Microsoft YaHei</td><td>9pt / 400（≈12px）</td><td>表头、结果标签、次按钮、状态行</td></tr>
+  <tr><td>合计 / 差额</td><td>Consolas</td><td>22pt / 700（≈29.3px）</td><td>两个大数字</td></tr>
+  <tr><td>键位徽标</td><td>Consolas</td><td>8.5pt / 600</td><td>主按钮内 <code>Ins</code>、状态行键名</td></tr>
+</table>
+<div class="rule"><b>为什么中文必须显式指定 <code>Microsoft YaHei</code>：</b>现在 <code>ResolveUiFont()</code>（<code>157–164</code>）优先返回 <code>"Segoe UI"</code>，中文靠 GDI 字体链接回落——回落目标随系统版本变，Win7 与 Win10 的行高与字形会不一致。显式指定雅黑后，Win7 / Win10 度量一致；<code>Segoe UI</code> 只承担拉丁与数字。<b>Win7 自带雅黑与 Consolas</b>，无需安装字体；英文版 Win7 缺雅黑时回退 <code>SimSun</code>（下方第 7 节列为验证点）。</div>
+
+<h3>2.3 圆角、间距、描边</h3>
+<table>
+  <tr><th style="width:150px">项</th><th style="width:190px">值</th><th>说明</th></tr>
+  <tr><td>圆角</td><td>窗口 12 / 卡片 8 / 控件 6 / 徽标 3</td><td>四级递减，删掉现有的 5 与 10；<b>输入框不做圆角</b>（26px 高上 4px 圆角看不出，却要额外垫自绘层，代价大于收益）</td></tr>
+  <tr><td>描边</td><td>统一 1px；焦点与激活顶线 2px</td><td>不再出现 1.25 / 1.5 / 2 混用</td></tr>
+  <tr><td>基准单位</td><td>4px</td><td>8 常规间距、12 卡内边距、20 页边距</td></tr>
+  <tr><td>控件高度</td><td>20（次按钮）/ 22（区域按钮）/ 26（输入框）/ 34（主按钮）</td><td>现有 16/18/19 三种"更小"的高度全部取消</td></tr>
+  <tr><td>阴影</td><td>不做</td><td>GDI+ 无模糊投影；Win7 上逐像素模糊更易闪。整窗只有系统阴影</td></tr>
+  <tr><td>动效</td><td>不做</td><td>逐控件重绘在 Win7 Aero 下易出现整块重画，静态色变更稳</td></tr>
+</table>
+
+<h2 id="s3">3 · 布局对照（484×622，1:1）</h2>
+<p>左为现状（按 <code>BuildGui</code> 实测坐标复刻），右为 v5 建议。切换「场景」看四个状态：点钞输入中 / 累加激活 / 历史打开 / 空态（首次启动）。窗口尺寸不变，所有坐标仍是 1× 逻辑像素，照旧乘 <code>wx()/sx()</code>。</p>
+
+<div class="toolbar">
+  <div class="grp"><span class="lb">视图</span>
+    <div class="seg" id="segView">
+      <button data-v="now">现状</button><button data-v="pro">v5</button><button data-v="both" class="on">对照</button>
+    </div>
+  </div>
+  <div class="grp"><span class="lb">场景</span>
+    <div class="seg" id="segScn">
+      <button data-v="input" class="on">点钞输入中</button><button data-v="ledger">累加激活</button><button data-v="hist">历史打开</button><button data-v="empty">空态/首启</button>
+    </div>
+  </div>
+  <div class="grp"><span class="lb">缩放</span>
+    <div class="seg" id="segScale">
+      <button data-v="1" class="on">1×</button><button data-v="1.5">1.5×</button>
+    </div>
+  </div>
+  <div class="tbhint">蓝点编号 → 第 0 节对应条目</div>
+</div>
+
+<div class="stages">
+  <div class="stage" id="stageNow">
+    <div class="cap"><span><span class="dot"></span><b>现状</b></span><span id="capNow">按 BuildGui 实测坐标</span></div>
+    <div class="vp" id="vpNow"><div class="win" id="winNow"></div></div>
+  </div>
+  <div class="stage" id="stagePro">
+    <div class="cap"><span><span class="dot on"></span><b>v5 建议</b></span><span id="capPro">蓝点对应第 0 节</span></div>
+    <div class="vp" id="vpPro"><div class="win" id="winPro"></div></div>
+  </div>
+</div>
+
+<h3>3.1 关键改动一览（对照稿上无标注，纯几何）</h3>
+<table>
+  <tr><th style="width:150px">区域</th><th style="width:220px">现状</th><th style="width:220px">v5</th><th>理由</th></tr>
+  <tr><td>标题栏</td><td>0–33，元素散在 5 处；1×/1.5× 是"轨道+滑块"，语速是描边按钮，窗口键 22×18 无底</td><td>0–30；1×/1.5× 改两枚 20 高文字段（选中浅主色底）；语速改文字「语速 100%」显示当前值；窗口键 26×22，线条图标</td><td>同一栏只保留一种控件语言；把"当前状态"（倍率、语速）直接写在按钮上</td></tr>
+  <tr><td>区域行</td><td>30–57；40×2 下划线；清空/历史为 40×19 描边小钮</td><td>30–58；激活指示改为<b>卡片顶 2px 主色线</b>（176 / 224 宽，两端各内缩 8）；清空/历史 44×22 白底描边</td><td>指示范围与卡片一致，读者不再猜"这条线标的是什么"</td></tr>
+  <tr><td>两栏</td><td>20–208（188）/ 228–464（236），卡缝 20 = 页边 20</td><td>20–212（192）/ 224–464（240），卡缝 12、页边 20</td><td>卡缝小于页边，两栏才像"同一界面的两栏"；左栏多的 4px 全给金额列</td></tr>
+  <tr><td>左卡</td><td>58–464（406）：表头 64、行 82+42i、行线 32–196</td><td>58–466（408）：表头 66、行 80+42i、行线 32–200；面额改左对齐（x=44），色点 32，数量框 92–136，金额列 140–200（60 宽）</td><td>面额左对齐后与色点形成固定缩进；金额右缘统一到"卡右缘 − 12"</td></tr>
+  <tr><td>右卡</td><td>58–464（406）；单元格 102×19 在 240/350；汇总条 443</td><td>58–466（408）；单元格 102×19 在 236/350；汇总条 441；组线 175/270/365</td><td>与左卡同顶同底；列宽不变，只平移 4px 对齐新卡边</td></tr>
+  <tr><td>结果卡</td><td>469–546（77）；合计 20pt；差额 20pt；分割线 228</td><td>472–554（82）；合计 22pt；差额 22pt 且 0 值灰 / 非 0 琥珀；大写 9pt 右对齐；分割线 228（不变）；<b>合计右缘 200 与面额表金额列同轴，差额右缘 452 与二列同轴</b></td><td>+5px 高度换来标签/数字/大写三段呼吸；差额用颜色而不是弹窗表达</td></tr>
+  <tr><td>操作条</td><td>556–590（34）五个双层键帽按钮</td><td>560–594（34）：<b>加入累加（实心主色 112）+ 撤销（64）+ 历史（60）</b>，清空移到最右（392–452）</td><td>主按钮唯一实心；破坏性操作远离主按钮，误点概率最低</td></tr>
+  <tr><td>状态行</td><td>无（590–622 空）</td><td>598–614：左=动态状态，右=当前区最相关的两个键位</td><td>把 32px 死白变成"不用演示"的主要载体</td></tr>
+</table>
+
+<h3>3.2 BuildGui 坐标补丁表（可直接照此改）</h3>
+<p>只列坐标与字号；<code>wx()/sx()</code> 包裹方式不变。未列出的控件保持原坐标。</p>
+<table>
+  <tr><th style="width:190px">控件（源码变量）</th><th style="width:210px">现状 x,y,w,h</th><th style="width:210px">v5 x,y,w,h</th><th>备注</th></tr>
+  <tr><td><code>gCardCount</code>（<code>209</code>）</td><td>20,58,188,406</td><td>20,58,192,408</td><td>圆角 10 → 8</td></tr>
+  <tr><td><code>gCardLedger</code>（<code>211</code>）</td><td>228,58,236,406</td><td>224,58,240,408</td><td>底 <code>#FCFDFE</code> → 未激活时 <code>#EEF0F3</code></td></tr>
+  <tr><td><code>gCardResult</code>（<code>210</code>）</td><td>20,469,444,77</td><td>20,472,444,82</td><td>圆角 10 → 8</td></tr>
+  <tr><td><code>gBarCount</code> / <code>gBarLedger</code>（<code>254–255</code>）</td><td>20,55,188,2 / 228,55,236,2</td><td>28,58,176,2 / 232,58,224,2</td><td>改贴卡片顶边；未激活时颜色 = <code>C_LINE</code>（不是窗底，避免断线）</td></tr>
+  <tr><td><code>gTtlCount</code> / <code>gTtlLedger</code>（<code>249,252</code>）</td><td>14,35,80,17 / 240,35,80,17</td><td>20,36,44,22 / 224,36,44,22</td><td>11pt/700；未激活 <code>#A8AEB6</code></td></tr>
+  <tr><td><code>gBtnClearCount</code> / <code>gBtnHist</code>（<code>329,336</code>）</td><td>101,556,50,34 / 164,35,40,19</td><td>108,37,44,22 / 156,37,44,22</td><td>清空从底栏移到区域行（与历史同排）</td></tr>
+  <tr><td><code>gBtnClear</code> / <code>gBtnHist2</code>（<code>419,422</code>）</td><td>357,556,50,34 / 412,35,40,19</td><td>360,37,44,22 / 408,37,44,22</td><td>同上</td></tr>
+  <tr><td><code>hd1/hd2/hd3</code>（<code>259–261</code>）</td><td>30,64,40 / 76,64,44 / 124,64,72（均 Right）</td><td>44,66,44（<b>Left</b>）/ 92,66,44 / 140,66,60（Right）</td><td>面额表头与面额文字同改左对齐</td></tr>
+  <tr><td>面额行三件套（<code>282–296</code>）</td><td>dot 24,y+19,5,5；lbl 30,y+6,40（Right）；edt 76,y+9,44,24；sub 124,y+6,72</td><td>dot 32,y+18,6,6；lbl 44,y+9,44（Left）；edt 92,y+8,44,26；sub 140,y+9,60</td><td><code>rowTop</code> 82 → 80，<code>rowH</code> 42 不变</td></tr>
+  <tr><td><code>gRowLns</code>（<code>304–310</code>）</td><td>32,y,164,1</td><td>32,y,168,1</td><td>跟随新卡宽</td></tr>
+  <tr><td>焦点行带（<code>311–315</code>）</td><td>24,y+2,172,36，r6，<code>#F2F7FF</code></td><td>24,y+4,180,34，r7，<code>#F5F8FF</code> + 左缘 (24,y+11,2,20) 主色竖条</td><td>竖条 = 不用看整行也能定位</td></tr>
+  <tr><td><code>gHuoJiLbl</code> / <code>gTotalLbl</code> / <code>gUpperLbl</code>（<code>317–324</code>）</td><td>32,473 / 32,476,184（20pt）/ 32,517,184（10pt，Right）</td><td>32,475,90（9pt「合计（元）」）/ 32,491,<b>168</b>（22pt，右缘 200）/ 32,527,168（9pt，Right）</td><td>三段分层，不再挤在 77px</td></tr>
+  <tr><td><code>lbDiff</code> / <code>gDiffLbl</code> / <code>gDiffUpper</code>（<code>408–414</code>）</td><td>240,473 / 240,476,212（20pt）/ 240,517,212</td><td>240,475,150（9pt「差额 · 一列−二列」）/ 240,491,212（22pt，右缘 452）/ 240,527,212（9pt，Right）</td><td>标签自解释；0 值 <code>#5B6169</code>，非 0 <code>#A86412</code></td></tr>
+  <tr><td><code>gResultDiv</code>（<code>214</code>）</td><td>228,481,1,46</td><td>228,481,1,58</td><td>随卡高</td></tr>
+  <tr><td><code>gBtnReg</code>（<code>333</code>）</td><td>20,556,74,34（<code>btn2h</code>，tag 10）</td><td>20,560,112,34（<b><code>btn2h</code> + <code>tag:"pri"</code></b>，实心主色）</td><td>唯一实心；右侧 8.5pt <code>Ins</code> 徽标</td></tr>
+  <tr><td><code>gBtnUndo</code> / <code>gBtnUndo2</code>（<code>339 / 425</code>）</td><td>158,556,50,34 / 414,556,50,34</td><td>140,560,64,34 / —（删除，用同一个撤销）</td><td><b>撤销只保留一个</b>：<code>gUndo</code> 是全局栈，两栏各一个按钮是同功能两个位置</td></tr>
+  <tr><td><code>gLgd1</code> / <code>gLgd2</code>（<code>346–347</code>）</td><td>240,64,102 / 350,64,102（Right）</td><td>236,66,102 / 350,66,102（Right）</td><td>字号 9pt，色 <code>#7B828B</code></td></tr>
+  <tr><td>累加单元格（<code>366</code> + <code>LayoutGrid:1649</code>）</td><td>PANe_DX+32/142，82+19i，102×19</td><td>236 / 350，80+19i，102×19</td><td><code>GRID_TOP</code> 82 → 80</td></tr>
+  <tr><td>组线（<code>354</code>）</td><td>240,177/272/367,212,1</td><td>236,175/270/365,216,1</td><td>行高不变，整体上移 2</td></tr>
+  <tr><td><code>gSumStrip</code> / <code>gSumLbl</code> / <code>gSum2Lbl</code>（<code>400–404</code>）</td><td>240,443,212,20 / 288,447,54 / 398,447,54</td><td>236,441,216,20 / 288,445,48 / 398,445,52</td><td>右缘 452 不变</td></tr>
+  <tr><td><code>gHistBack</code>（<code>433</code>，<code>OpenHist:2128</code>）</td><td>20,58,444,406</td><td>20,58,444,496</td><td>下沿 554，盖住结果区</td></tr>
+  <tr><td><code>gHistLblDate</code> / <code>gHistLblRec</code>（<code>435–437</code>）</td><td>32,64,64 / 104,64,348</td><td>32,66,64 / 104,66,300</td><td>9pt/700</td></tr>
+  <tr><td><code>gHistDateLb</code> / <code>gHistRecLb</code>（<code>440–441</code>）</td><td>32,82,64,340 / 104,82,348,340</td><td>32,86,64,418 / 104,86,348,418</td><td>行高 17，一屏 24 行；记录行拆两段</td></tr>
+  <tr><td><code>gHistHint</code>（<code>451</code>）</td><td>32,428,420,34（8pt）</td><td>32,524,420,16（9pt）</td><td>常态显示键位，仅覆盖前替换为警告</td></tr>
+  <tr><td>操作条 / 状态行</td><td>—</td><td>560–594 / <b>新增 <code>gStatusLbl</code></b> 20,598,432,16（9pt）</td><td>唯一新增控件</td></tr>
+  <tr><td><code>gFbox1</code> / <code>gFbox2</code>（<code>393–396</code>）</td><td>30,100 / 300,120，恒 <code>Visible := false</code></td><td><b>删除</b></td><td>遗留死控件，<code>MoveFocusBar:901–904</code> 只做隐藏</td></tr>
+</table>
+
+<h2 id="s4">4 · 不用演示就能上手：引导体系</h2>
+<p>原则：<b>不加提示气泡、不加欢迎页、不加确认弹窗</b>。引导全部落在界面本身已有的元件上，分五层，任一层单独失效时下一层仍能兜住。</p>
+<table>
+  <tr><th style="width:56px">层级</th><th style="width:150px">回答的问题</th><th style="width:390px">做法</th><th>成本</th></tr>
+  <tr><td><b>L0</b></td><td>这是干什么的？</td><td>两栏各自的标题 + 表头 + 合计：左边「点钞 / 面额·数量·金额 / 合计（元）」，右边「累加 / 一列·二列 / 一列和·二列和 / 差额（一列−二列）」。合计与差额用同一号 22pt，一眼看出是"一对"。</td><td>零控件，纯文案</td></tr>
+  <tr><td><b>L1</b></td><td>我现在在哪一栏？</td><td>激活卡：白底 + 1px 描边 + <b>顶边 2px 主色线</b>；未激活卡：<code>#EEF0F3</code> 底、无白输入框、文字 <code>#A8AEB6</code>。四种信号（面 / 线 / 顶线 / 字）同指一个方向。</td><td>复用 <code>gBarCount/gBarLedger</code></td></tr>
+  <tr><td><b>L2</b></td><td>我现在打哪一格？</td><td>焦点格 <b>2px <code>#2F6FEB</code></b> 描边 + 白底；点钞区另加焦点行浅蓝底 + 左缘 2px 竖条。<b>必须在 1× 与 1.25× 缩放下都能一眼找到</b>。</td><td>改 <code>PaintEditFrame</code> 一处判断</td></tr>
+  <tr><td><b>L3</b></td><td>下一步该做什么？</td><td>唯一的实心主按钮「加入累加」+ 状态行（下表 8 种文案）。所有"没反应"的分支都改成状态行提示。</td><td>新增 1 个 Static</td></tr>
+  <tr><td><b>L4</b></td><td>还能用什么键？</td><td>主按钮内 <code>Ins</code> 徽标 + 状态行右侧<b>只显示当前区最相关的两个键</b>（点钞：<code>Enter 报数</code>、<code>↑↓ 换行</code>；累加：<code>Enter 下一格</code>、<code>←→ 换列</code>；历史：<code>Enter 回填</code>、<code>Esc 关闭</code>）。不再常驻 8 个键帽。</td><td>零控件</td></tr>
+  <tr><td><b>L5</b></td><td>第一次打开怎么开始？</td><td>首启焦点已在第 1 行（现有 <code>RestorePaneFocus</code> 已保证）；状态行显示引导句；写 <code>[cfg] GUIDED=1</code>，之后换常规文案。<b>不弹窗、不遮罩、3 秒后也不消失</b>（用户自己输入后自然被状态覆盖）。</td><td>1 个 ini 键</td></tr>
+</table>
+
+<h3>4.1 状态行文案表（<code>gStatusLbl</code>）</h3>
+<table>
+  <tr><th style="width:210px">条件</th><th style="width:330px">左侧：状态</th><th style="width:220px">右侧：键位</th><th>触发点（函数）</th></tr>
+  <tr><td>首启（<code>GUIDED=0</code>）</td><td>输入张数 → Enter 报数 → Ins 加入累加</td><td>Enter 报数</td><td><code>ShowComplete</code></td></tr>
+  <tr><td>点钞·全空</td><td>从第一行开始输入张数</td><td>Enter 报数 · ↑↓ 换行</td><td><code>Recalc</code></td></tr>
+  <tr><td>点钞·有值未入账</td><td>合计 ¥11,749.30 · 按 Ins 加入累加</td><td>Ins 入账 · Ctrl+Z 撤销</td><td><code>Recalc</code></td></tr>
+  <tr><td>点钞·刚入账</td><td>已加入第 3 行 · 可继续输入</td><td>PgUp/PgDn 切区</td><td><code>RegisterEntry</code></td></tr>
+  <tr><td>累加·全空</td><td>输入金额，Enter 下一行</td><td>←→ 换列 · Enter 下一格</td><td><code>RecalcLedger</code></td></tr>
+  <tr><td>累加·有值</td><td>差额 +3,220.00（一列多）或 差额 0.00 · 相符</td><td>Ctrl+Z 撤销</td><td><code>RecalcLedger</code></td></tr>
+  <tr><td>历史打开</td><td>历史 · 点钞（只读）</td><td>Enter 回填 · Esc 关闭</td><td><code>OpenHist / CloseHist</code></td></tr>
+  <tr><td>异常分支</td><td>还没有张数 / 累加已满 19 行 / 已到底部</td><td>—</td><td><code>RegisterEntry:1526,1543</code>、<code>CellNav</code></td></tr>
+</table>
+<p><b>为什么放在底部而不是顶部：</b>视线在输入区与合计之间往返，底部状态行不进入这条动线；同时它占用的正是现在浪费的 590–622 那 32px。</p>
+
+<h3>4.2 文案对照</h3>
+<table>
+  <tr><th style="width:230px">现状</th><th style="width:230px">v5</th><th>原因</th></tr>
+  <tr><td><code>Ins|加入累加</code></td><td><b>加入累加</b> + 右上角 <code>Ins</code> 徽标</td><td>按钮只说做什么；键位是辅助信息，降到 8.5pt 且不占主视觉</td></tr>
+  <tr><td><code>Del×2|清空</code></td><td><b>清空</b>（双击确认的行为不写在按钮上）</td><td>「×2」需要教学；确认机制应由交互保证，不该让用户记数</td></tr>
+  <tr><td><code>Ctrl+Z|撤销</code></td><td><b>撤销</b></td><td>同上</td></tr>
+  <tr><td><code>真的有2角吗？</code></td><td>2 角行<b>整行琥珀底</b>（<code>#FBF3E6</code>）+ 面额与金额转 <code>#A86412</code>；状态行补一句「2 角有数 · 请核对」</td><td>提醒要贴着源头；整块红条既吵，又会把合计大写顶掉（<code>UpdateWarn2Jiao</code> 用 <code>Visible</code> 互斥）</td></tr>
+  <tr><td><code>语速</code></td><td><b>语速 100%</b></td><td>把当前值写在按钮上，省掉一次打开弹窗才知道</td></tr>
+  <tr><td><code>合计</code> / <code>差额</code></td><td><b>合计（元）</b> / <b>差额 · 一列−二列</b></td><td>金额单位与差额口径不用猜</td></tr>
+  <tr><td>（无）</td><td><b>状态行 8 条文案</b></td><td>替代所有"没反应"</td></tr>
+  <tr><td>（无）</td><td>历史面板：<b>↑↓ 选择 · Tab 换列 · Enter 回填 · Esc 关闭</b></td><td>现在打开历史后没有任何键位提示</td></tr>
+</table>
+
+<h3>4.3 空态</h3>
+<table>
+  <tr><th style="width:150px">位置</th><th style="width:280px">现状</th><th>v5</th></tr>
+  <tr><td>点钞金额列</td><td>9 行都是 <code>0.00</code> 深墨色，与有值时同强度</td><td>无值时 <code>0.00</code> 用 <code>#B9BFC6</code>，有值时 <code>#1A1D21</code>。空表瞬间安静，有数的一行自动"亮"出来</td></tr>
+  <tr><td>累加网格</td><td>19 条行线 + 2 条侧边线，全部同强度</td><td>空格只留行线 <code>#F4F6F8</code>（已实现"有值才描边"，只需把行线再压淡一档）</td></tr>
+  <tr><td>合计 / 差额</td><td><code>¥0.00</code> / <code>零元整</code></td><td>保持（这是正确答案，不该换成"—"）</td></tr>
+  <tr><td>状态行</td><td>不存在</td><td>承担全部空态说明，随输入即时消失</td></tr>
+</table>
+
+<h2 id="s5">5 · 交互逻辑优化</h2>
+<p>按"会不会让人出错"排序。每条给出可直接定位的源码位置；<b>凡涉及业务语义（记日志、切区）的，标了「需主程确认」</b>，本方案不单方面改。</p>
+<table>
+  <tr><th style="width:30px">#</th><th style="width:170px">问题</th><th>现状（源码）</th><th style="width:330px">建议</th><th style="width:60px">类型</th></tr>
+  <tr><td>1</td><td>连删两位 → 清空整页</td><td>点钞区 <code>Del</code> 单击不是立即删字符，而是等 <b>500ms</b> 后由 <code>DoPendingDel</code> 执行（<code>2017–2039</code>），盲打手感是"按了没反应"；而 <b>500ms 内再按一次即 <code>ClearAll()</code></b>（<code>CountDel:1995</code>、阈值 <code>1974/1995</code>）。连按两次想删两位，直接清整页，且 <code>ClearAll</code> 还会写一条 <code>点钞记录</code>（<code>2415–2418</code>）</td><td><b>取消键盘上的"Del×2 清页"</b>：<code>Del</code> 永远只删字符；清页只走「清空」按钮（仍需两次确认）。既保留防误触，又不再让单键具备破坏性</td><td class="p0">P0</td></tr>
+  <tr><td>2</td><td>Esc 一键清空</td><td><code>OnHotEscape:2040</code>：点钞区 <code>Esc</code> 直接 <code>ClearAll()</code></td><td><code>Esc</code> 改为<b>只清当前格并保留焦点</b>；清整页交给按钮。<code>Esc</code> 在肌肉记忆里是"取消"，不是"全部删除"</td><td class="p0">P0</td></tr>
+  <tr><td>3</td><td>入账后强制切区</td><td><code>RegisterEntry:1551</code> → <code>ActivatePane("ledger", true)</code>：每次按 Ins 都跳到累加区</td><td>建议<b>留在点钞区</b>，只用状态行 + 语音报"已加入第 3 行"反馈；切区由用户主动 <code>PgUp/PgDn</code>。<b>需主程确认</b>（若原意就是"让用户看累加结果"，则改为：仅在累加区为空时切一次）</td><td class="p1">P1</td></tr>
+  <tr><td>4</td><td>静默失败</td><td><code>Ins</code> 合计为 0 时 <code>return</code>（<code>1526</code>）；累加满 19 行 <code>return</code>（<code>1543</code>）；<code>CellNav</code> 到边界不做任何事（<code>1633</code>）</td><td>三个分支都改为写状态行（"还没有张数" / "累加已满 19 行" / "已是最后一行"），不弹窗、不打断</td><td class="p0">P0</td></tr>
+  <tr><td>5</td><td>两栏各一个撤销</td><td><code>gBtnUndo</code>（158 位）与 <code>gBtnUndo2</code>（414 位）绑同一个全局 <code>gUndo</code> 栈</td><td>合并为一个撤销按钮（操作条 140 位），减少一处同功能不同位置</td><td class="p1">P1</td></tr>
+  <tr><td>6</td><td>Tab 被占用</td><td><code>OnHotTab:2063</code>：Tab = 切区（<code>PgUp/PgDn</code> 也切区，重复）</td><td><code>Tab</code> 让给"下一格"（同列下移，到底跳另一列），切区保留 <code>PgUp/PgDn</code>。19×2 网格里 Tab 是最自然的前进键。<b>需主程确认</b>（老用户肌肉记忆）</td><td class="p1">P1</td></tr>
+  <tr><td>7</td><td>关闭即丢未入账数据</td><td><code>×</code> → <code>ExitApp</code>（<code>244</code>）；下次启动 <code>gStartDirty</code> 清空残留（<code>99–107</code>）。左区已打张数但未按 Ins 时关闭 → 数据无痕消失</td><td>状态行常驻"未入账"标记；关闭时若合计&gt;0，<b>静默写入点钞记录</b>（与现有"清空也记账"一致）。<b>需主程确认</b>业务口径</td><td class="p1">P1</td></tr>
+  <tr><td>8</td><td>历史回填提示太弱</td><td><code>HistEnter:2313–2318</code> 二次回车确认，提示只有 8pt 一行字（<code>gHistHint</code>），位置在列表下方</td><td>提示升到 9pt 并同步到状态行；已选中行加 1px 主色左竖条（与焦点行同一语言）</td><td class="p1">P1</td></tr>
+  <tr><td>9</td><td>历史打开仍显示当前合计</td><td>遮罩只到 464（<code>2128</code>），结果卡 469–546 仍可见</td><td>遮罩铺到 554；「历史」按钮在面板打开期间显示为选中态，再点即关（现有 <code>HistToggle</code> 行为不变）</td><td class="p1">P1</td></tr>
+  <tr><td>10</td><td>缩放只有两档</td><td><code>1×</code> / <code>1.5×</code> / <code>□</code>（最大化按工作区算 <code>ApplyMax:673</code>）</td><td>维持现状。1×/1.5× 已覆盖"看得清"与"看得多"两个场景，再加档位会让标题栏更挤</td><td class="p2">不动</td></tr>
+  <tr><td>11</td><td>鼠标命中区偏小</td><td>窗口键 22×18、区域按钮 40×19、累加单元 102×19</td><td>窗口键 26×22、区域按钮 44×22；累加单元高度受 19 行约束不动。<b>不低于 22px 高</b>是非触摸界面的通行下限</td><td class="p1">P1</td></tr>
+</table>
+<div class="rule"><b>操作顺序（不改，只做可视化）：</b>数一叠 → 逐行填张数（↑↓ 换行）→ <code>Enter</code> 报"99 张一百"核对 → 整叠数完 <code>Ins</code> 入账 → 自动清空左区、进入下一叠 → 需要核对时 <code>PgUp/PgDn</code> 看累加 / <code>Ctrl+H</code> 查历史 → 出错 <code>Ctrl+Z</code>。这套顺序本来是对的，缺的只是"当前处在第几步"的可见性——由 L1/L2/L3 三层补上。</div>
+
+<h2 id="s6">6 · Win7 32 位兼容专项</h2>
+<p>这一节是本次新增的硬约束。<b>先说结论：视觉方案本身在 Win7 上完全可做</b>（本方案只用纯色填充、1px 直线、GDI+ 圆角路径、系统字体），真正阻断的不是配色而是<b>三处平台相关的代码</b>，其中 P0-1 会让 32 位下整个界面不自绘。</p>
+
+<h3>6.1 兼容矩阵</h3>
+<table>
+  <tr><th style="width:180px">方案要素</th><th style="width:120px">Win7 32 位</th><th>说明与替代</th></tr>
+  <tr><td>字体 <code>Microsoft YaHei</code></td><td class="ok">可用</td><td>Win7 中文版自带。英文版 Win7 需回退 <code>SimSun</code>（见 6.3 第 9 项）</td></tr>
+  <tr><td>字体 <code>Segoe UI</code></td><td class="ok">可用</td><td>Vista 起自带，仅用于拉丁与数字</td></tr>
+  <tr><td>字体 <code>Consolas</code></td><td class="ok">可用</td><td>Vista 起自带，数字等宽</td></tr>
+  <tr><td><code>Segoe UI Variable Text</code></td><td class="bad">不可用</td><td>Win11 才有。<b>v1 规范里的这条字体栈必须删掉</b>，否则启动探测会白跑一轮</td></tr>
+  <tr><td><code>Segoe MDL2 / Fluent Icons</code></td><td class="bad">不可用</td><td>Win10/11 才有。本方案不引入任何图标字体，窗口三键用 1px 线条自绘（<code>GdipDrawLineI</code>），其余靠文字</td></tr>
+  <tr><td>卡片圆角 8 / 窗口 12</td><td class="ok">可用</td><td><code>CreateRoundRectRgn</code> + <code>SetWindowRgn</code>（现 <code>ShapeWin:3802</code>）+ GDI+ <code>RoundPath</code>（现 <code>3695</code>），全部 XP 起可用</td></tr>
+  <tr><td>DWM 圆角属性 33</td><td class="bad">无效</td><td><code>DwmSetWindowAttribute(...,33,...)</code>（<code>506</code>）是 Win11 22000+ 才认的属性，Win7 返回错误码但不崩。<b>建议加版本守卫</b>，避免每次启动做一次无用调用</td></tr>
+  <tr><td>投影 / 模糊</td><td>不做</td><td>GDI+ 无模糊，逐像素模糊在 Win7 Aero 下开销大且易闪</td></tr>
+  <tr><td>动画过渡</td><td>不做</td><td>逐控件重绘无合成层，Win7 上做颜色过渡会出现整块重画</td></tr>
+  <tr><td>2px 焦点框 / 1px 行线</td><td>ok 可用</td><td>整数像素自绘。1px 线在非整数缩放（1.25×）下需向上取整并落半像素，否则发虚——现有 <code>sx()</code> 已取整，注意描边不要用 <code>Round(1*scale)</code> 得 0</td></tr>
+  <tr><td><code>EM_SETCUEBANNER</code>（输入框占位）</td><td>不建议</td><td>Vista+ 支持，但依赖 comctl32 v6 与 Unicode 控件，且与本项目的"无边框 Edit + 自绘底"叠加后行为不稳。<b>本方案改用底部状态行承担占位</b>，零依赖</td></tr>
+  <tr><td>16bpp 色深（远程桌面常见）</td><td>需验证</td><td><code>#F1F3F6</code> 行线在 16bpp 下可能被量化掉；若真机看不见，行线统一提到 <code>#E9ECEF</code></td></tr>
+  <tr><td>DPI 缩放 125%</td><td>需验证</td><td><b>待确认</b>：AHK v2 / Ahk2Exe 的默认清单是否已声明 <code>dpiAware</code>。项目自己只读 <code>LOGPIXELSX</code> 算比例（<code>InitDpi:3178</code>）；若清单未声明，125% 下 Windows 会对整窗做位图拉伸 → 文字发虚，而发虚本身就是"显老气"的来源之一</td></tr>
+</table>
+
+<h3>6.2 必须在 Win7 上先修的三处（P0，与视觉无关但会阻断视觉）</h3>
+<table>
+  <tr><th style="width:60px">编号</th><th style="width:230px">问题</th><th>证据与改法</th></tr>
+  <tr><td class="p0">P0-1</td><td><b><code>WM_DRAWITEM</code> 结构体偏移写死为 64 位</b></td><td><code>OnDrawItem</code> 用 <code>NumGet(lp,24,"ptr")</code> 取 <code>hwndItem</code>、32 取 <code>hDC</code>、40–52 取 <code>rcItem</code>（<code>3454、3462–3465、3498–3500</code>）。32 位下 <code>DRAWITEMSTRUCT</code> 的 <code>hwndItem</code> 在 20、<code>hDC</code> 在 24、<code>rcItem</code> 在 28。<br><b>后果：32 位下 <code>gDraw.Has(hi)</code> 永不命中 → 卡片、按钮、色点、表盘、键位徽标全部不绘制</b>，界面只剩系统 Edit 和 Static。<br><b>改法：</b>入口处算一次 <code>oW := A_PtrSize=8 ? 24 : 20</code>、<code>oD := oW + A_PtrSize</code>、<code>oR := oD + A_PtrSize</code>，全部读偏移改为 <code>oW / oD / oR</code>。<code>OnMeasureItem</code> 的 <code>itemHeight</code> 在 16，两平台一致（<code>3668–3674</code>）不用改。</td></tr>
+  <tr><td class="p0">P0-2</td><td><b><code>SetWindowLongPtrW/GetWindowLongPtrW</code> 在 32 位不存在</b></td><td>三处直接调用：历史列表改风格（<code>443–444</code>）、<code>Subclass</code>（<code>3718</code>）。32 位 <code>user32</code> 只导出 <code>SetWindowLongW/GetWindowLongW</code>。<br><b>改法：</b>包两个小函数 <code>GetLongPtr/SetLongPtr</code>，内部 <code>A_PtrSize=8</code> 走 Ptr 版、否则走 W 版。否则历史面板在 32 位下不改风格（<code>-Border</code> 丢失、行高失效），自绘子类完全不生效。</td></tr>
+  <tr><td class="p0">P0-3</td><td><b>字体解析顺序对中文不友好</b></td><td><code>ResolveUiFont:157</code> 先返回 <code>"Segoe UI"</code>，中文靠 GDI 字体链接回落，回落目标随系统版本变。<br><b>改法：</b>拆成三个常量：<code>FONT_CN := "Microsoft YaHei"</code>（缺失回退 <code>"SimSun"</code>）、<code>FONT_LAT := "Segoe UI"</code>、<code>FONT_NUM := "Consolas"</code>。全部中文标签走 <code>FONT_CN</code>，数字走 <code>FONT_NUM</code>。</td></tr>
+</table>
+
+<h3>6.3 真机验证清单（交「测试验收」在 Win7 32 位执行）</h3>
+<table>
+  <tr><th style="width:34px">#</th><th style="width:230px">验证点</th><th>方法与判据</th></tr>
+  <tr><td>1</td><td>自绘是否全部出现</td><td>启动后截图：标题栏 logo、两张卡片、结果卡、9 个色点、5 个按钮、键位徽标<b>全部可见</b>。任一缺失 → P0-1 未改好</td></tr>
+  <tr><td>2</td><td>历史面板风格</td><td>Ctrl+H 打开：列表无边框、行高 17、选中行整行蓝底白字。异常 → P0-2</td></tr>
+  <tr><td>3</td><td>中文字形</td><td>「点钞计算器」「壹万壹仟…」「真的有2角」无方框、无宋体混排 → P0-3</td></tr>
+  <tr><td>4</td><td>焦点可见性</td><td>点击第 3 行数量框：应有 2px 蓝框 + 浅蓝行底 + 左竖条；离开后消失。<b>在 1× 与 1.5× 各看一次</b></td></tr>
+  <tr><td>5</td><td>缩放往返</td><td>1× → 1.5× → 最大化 → 1×，每档截图；不得出现黑块、白闪、边缘缺角（<code>SetWindowRgn</code> 重建）</td></tr>
+  <tr><td>6</td><td>DPI 125%</td><td>Win7 显示设置 125% 重启程序：文字不糊、1px 行线连续、2px 焦点框不粗细不均。发虚 → 需补 DPI 感知声明</td></tr>
+  <tr><td>7</td><td>16bpp 色深</td><td>远程桌面设为 16 位色：表格行线仍可见；不可见则行线提到 <code>#E9ECEF</code></td></tr>
+  <tr><td>8</td><td>Aero / 基本主题</td><td>两种主题各跑一次（<code>WS_EX_COMPOSITED</code> 在 <code>195</code>）。基本主题下若出现重绘撕裂，去掉该扩展样式</td></tr>
+  <tr><td>9</td><td>英文版 Win7</td><td>无雅黑的系统上启动：中文应回退宋体且<b>不换行、不截断</b>（雅黑与宋体度量不同，重点看「差额 · 一列−二列」与状态行）</td></tr>
+  <tr><td>10</td><td>猫窗</td><td>最小化 → 猫窗出现；滚轮缩放 40–240；双击还原。透明边缘无粉边（<code>UpdateLayeredWindow</code>）</td></tr>
+  <tr><td>11</td><td>退出</td><td>连开连关 5 次，无 "gDot 未赋值" 类报错（<code>OnError</code> 日志为空）</td></tr>
+  <tr><td>12</td><td>32 位编译</td><td>用 <code>AutoHotkey32.exe</code> 作 base 编译，exe 在 32 位系统与 64 位系统各跑一次（同一份 32 位 exe 应两边都能开）</td></tr>
+</table>
+<div class="rule"><b>写方案时无法验证的、必须留给真机的三件事：</b>① <code>DRAWITEMSTRUCT</code> 在 32 位下的实际偏移是否如文档（用 <code>MsgBox A_PtrSize</code> + 一次性 dump 结构体验证）；② 雅黑 10pt 在 Win7 与 Win10 的行高差是否影响 26px 输入框内的垂直居中；③ <code>WS_EX_COMPOSITED</code> 在 Win7 基本主题下是否导致重绘撕裂。<b>以上三项结论未经验证，落地时不得当作已解决。</b></div>
+
+<h2 id="s7">7 · 落地顺序与边界</h2>
+<p>四步，每步独立可回滚；<b>第 1 步必须先做</b>，否则后面所有视觉在 Win7 32 位上根本画不出来。</p>
+<table>
+  <tr><th style="width:60px">步骤</th><th style="width:210px">内容</th><th style="width:330px">改动面</th><th>验收方式</th></tr>
+  <tr><td><b>1</b></td><td>Win7 32 位兼容（P0-1/2/3）</td><td><code>OnDrawItem</code> 偏移、<code>GetLongPtr/SetLongPtr</code>、<code>FONT_CN/FONT_LAT/FONT_NUM</code> 三个常量、DWM 属性守卫</td><td>32 位 exe 在 Win7 上能正常自绘（6.3 第 1–3 项）</td></tr>
+  <tr><td><b>2</b></td><td>视觉骨架：token + 坐标</td><td>第 2 节全部色值/字号/圆角；第 3.2 节坐标；<code>gCardCount/gCardLedger/gCardResult</code> 尺寸；结果卡三段分层</td><td>1× 截图与第 3 节右图逐像素比对；四态各一张</td></tr>
+  <tr><td><b>3</b></td><td>主次与焦点</td><td>唯一实心主按钮（<code>btn2h</code> 加 <code>tag:"pri"</code> 分支）；<code>PaintEditFrame</code> 焦点 2px 框；<code>SetPaneIndicator</code> 顶线 + 灰阶统一；删 <code>gFbox1/2</code></td><td>不看说明，让人指出"现在该按哪个键"（3 秒内答对）</td></tr>
+  <tr><td><b>4</b></td><td>文案与引导</td><td>新增 <code>gStatusLbl</code> + 状态机；按钮文案；2 角就地标记；历史面板全宽 + 金额右对齐；交互 1/2/4 项（防误操作）</td><td>空态首启截图；连按两次 Del 不再清页</td></tr>
+</table>
+
+<h3>7.1 与现有两份规范的关系</h3>
+<table>
+  <tr><th style="width:230px">文档</th><th>处理</th></tr>
+  <tr><td><code>设计规范_双栏.html</code>（v1）</td><td>尺寸前提（820×660 / 两区各 388）与实际（484×622 / 192+240）已不符；字体栈含 Win11 专属 <code>Segoe UI Variable Text</code>；"输入框垫自绘圆角底"在本方案里被<b>明确放弃</b>。落地第 2 步时按本文件第 2、3 节整体替换其第 1–5 节，保留第 6 节"实现说明"并补上 Win7 列。</td></tr>
+  <tr><td><code>预览_界面审查_v4.html</code>（v4）</td><td>第 1、5、6 项已落地；第 2 项部分落地（卡面/字色已换，整卡顶线未做）；第 3、7、8、9、10 项未落地。第 7 项（撤销移到 240）与本方案"合并为单个撤销"冲突，以本方案为准；第 9 项（收紧键帽条）因键帽条已整体删除而失效。</td></tr>
+</table>
+
+<h3>7.2 本方案不做的事</h3>
+<div class="notes">
+  <div class="note"><b>不改业务</b>语音规则、撤销栈、历史过滤/回填、金额计算、热键绑定一律不动；只改绘制、坐标、颜色、文案与状态反馈。</div>
+  <div class="note"><b>不加动效与阴影</b>GDI+ 逐控件重绘在 Win7 下做过渡会出现整块重画；本方案全部是静态色变。</div>
+  <div class="note"><b>不加弹窗</b>包括首次引导、清空确认、错误提示。所有反馈走状态行或就地标记。</div>
+  <div class="note"><b>不引入图标字体</b>窗口三键用 1px 线条自绘；其余全部文字。Win7 上没有可靠的图标字体。</div>
+</div>
+
+<h2 id="apx">附录 A · 真机量测探针（先量再决定，不要凭感觉改）</h2>
+<p>第 2.2 节把数字定为 <code>Consolas</code>，前提是"现有 <code>Segoe UI</code> 的数字不是等宽的"。这一点<b>必须在真机上量过再决定</b>：如果 <code>1</code> 与 <code>0</code> 宽度相等，则金额列不用换字体、也不改动列宽（零风险方案）。把下面这段加到脚本末尾（用临时副本，别动正式版），编译成 exe 跑一次，会生成 <code>probe_num.txt</code>。</p>
+<pre><code>; probe_num.ahk —— 把下面三行粘到 点钞计算器_双栏.ahk 末尾，编译成临时 exe 跑一次
+; 目的：量出 1 与 0 的宽度差，决定金额列要不要换等宽字体（差 &lt;2px 就不换）
+ProbeNum() {
+    g := Gui("-Caption")
+    t := g.Add("Text", "x0 y0 w400 h40", "")
+    g.Show("Hide w420 h60")
+    out := "A_PtrSize=" A_PtrSize "  DPI=" gDpi "`n"
+    for face in ["Segoe UI", "Microsoft YaHei", "Consolas"] {
+        t.SetFont("s" sf(10), face)
+        w1 := MeasureCtlText(t, "1111111111")
+        w0 := MeasureCtlText(t, "0000000000")
+        out .= face "`t1x10=" w1 "`t0x10=" w0 "`t差=" (w1 - w0) "`n"
+    }
+    FileAppend(out, A_ScriptDir "\probe_num.txt", "UTF-8")
+    g.Destroy()
+}
+ProbeNum()
+ExitApp
+</code></pre>
+<p><b>判据：</b>同一字号下 <code>"1111111111"</code> 与 <code>"0000000000"</code> 的宽度差 <b>&lt;2px 即视为等宽</b>，金额列不动、保持 <code>Segoe UI</code>（零风险）；<b>≥2px</b> 才按 2.2 节换成 <code>Consolas</code>，并同步把金额列由 60 加宽到 68、数量框由 44 收到 40（第 3.2 节给了两套列宽）。</p>
+
+<h2 id="apx2">附录 B · 对照稿的复刻依据</h2>
+<p>左窗"现状"按 <code>BuildGui</code> 的 <code>wx()/sx()</code> 参数在 1× 下的实际取值复刻，逐项对应：标题栏 <code>206–247</code>、区域行 <code>248–257</code>、面额表 <code>259–315</code>、合计块 <code>316–327</code>、底栏 <code>329–341</code>、累加表 <code>345–410</code>、差额块 <code>407–417</code>、历史 <code>432–452</code>。右窗为第 3.2 节坐标表的直译。两者共用同一组示例数据（合计 ¥11,749.70，含 2 角 2 张）以便直接比对红块与琥珀行的差异。</p>
+<p><b>复刻边界：</b>浏览器渲染的字体度量与 GDI 不完全一致（雅黑在浏览器里是 DirectWrite，行高略有差异），<b>本对照稿用于比对版式、对齐轴、主次关系与色值，不用于验收字距</b>。字距与像素级对齐以 Win7/Win10 真机截图为准。</p>
+
+</div>
+
+<script>
+const N = {
+  bg:'#F7F8FA', card:'#FFFFFF', card2:'#FCFDFE', line:'#E8EAEE', frame:'#E2E5E9',
+  line2:'#F0F2F5', rowln:'#F2F4F7', ink:'#1B1F24', sub:'#5C636B', hdr:'#6B7480',
+  mut:'#9AA1A9', dim:'#767E88', dimln:'#E9EDF2', acc:'#2F6FEB', seg:'#EDF1F6',
+  keybg:'#EEF2F7', grp:'#D9E0E8', sum:'#FBFCFE', rowact:'#F2F7FF', focusbg:'#F5F9FF',
+  red:'#C0392B', warn:'#B4690E', paneoff:'#F3F5F8', paneoffln:'#E6EAEF', dimdot:'#C7CDD5'
+};
+const P = {
+  bg:'#F4F5F7', card:'#FFFFFF', off:'#EEF0F3', line:'#E6E8EC', soft:'#F1F3F6',
+  ink:'#1A1D21', sub:'#5B6169', cap:'#7B828B', dim:'#A8AEB6', acc:'#2F6FEB',
+  accw:'#EAF1FE', warn:'#A86412', warnbg:'#FBF3E6', warnln:'#EEDFC4', empty:'#B9BFC6'
+};
+const ROWS = [
+  {n:'100元', c:'#C0392B', q:'99', a:'9,900.00'},
+  {n:'50元',  c:'#1E8449', q:'30', a:'1,500.00'},
+  {n:'20元',  c:'#8E5B2F', q:'12', a:'240.00'},
+  {n:'10元',  c:'#2471A3', q:'7',  a:'70.00'},
+  {n:'5元',   c:'#7D3C98', q:'6',  a:'30.00'},
+  {n:'1元',   c:'#7D8B26', q:'8',  a:'8.00'},
+  {n:'5角',   c:'#B8860B', q:'2',  a:'1.00'},
+  {n:'2角',   c:'#17A589', q:'2',  a:'0.40', warn:true},
+  {n:'1角',   c:'#7F8C8D', q:'3',  a:'0.30'}
+];
+const COL1 = {0:'1,200.00', 1:'860.00', 2:'1,580.00'};
+const COL2 = {0:'300.00', 1:'120.00'};
+const TOT = '¥11,749.70', UP = '壹万壹仟柒佰肆拾玖元柒角';
+const S1 = '3,640.00', S2 = '420.00', DIFF = '+3,220.00', DUP = '叁仟贰佰贰拾元整 · 一列多';
+
+const A = (x,y,w,h,s,c='') => `<div class="ab" style="${s};left:${x}px;top:${y}px;width:${w}px;height:${h}px">${c}</div>`;
+const L = (x,y,w,h,fs,col,txt,ta='left',extra='') =>
+  A(x,y,w,h,`font-size:${fs}px;line-height:${h}px;color:${col};text-align:${ta};${extra}`,txt);
+
+/* ---------- 标题栏 ---------- */
+function headNow(){
+  return [
+    A(14,8,16,16,`background:${N.acc};border-radius:4px`),
+    L(34,7,86,18,13.3,N.ink,'点钞计算器','left','font-weight:700'),
+    A(182,6,78,20,`background:${N.seg};border-radius:6px`),
+    A(184,8,36,16,`background:#fff;border-radius:5px;font-size:10.7px;font-weight:700;line-height:16px;text-align:center;color:${N.acc}`,'1×'),
+    L(222,8,36,16,10.7,N.sub,'1.5×','center'),
+    A(264,7,38,18,`background:#fff;border:1px solid ${N.line};border-radius:5px;font-size:10.7px;line-height:16px;text-align:center;color:${N.sub}`,'语速'),
+    L(402,7,22,18,12,N.sub,'—','center'),
+    L(426,7,22,18,12,N.sub,'□','center'),
+    L(450,7,22,18,12,N.sub,'×','center'),
+    A(0,33,484,1,`background:${N.line}`)
+  ].join('');
+}
+function headPro(){
+  const ic = (x,kind) => {
+    if (kind==='min') return A(x+8,4+12,10,1,`background:${P.sub}`);
+    if (kind==='max') return A(x+8,4+7,9,9,`border:1px solid ${P.sub};border-radius:1px`);
+    return `<div class="ab" style="left:${x+8}px;top:${4+7}px;width:10px;height:1px;background:${P.sub};transform:rotate(45deg)"></div><div class="ab" style="left:${x+8}px;top:${4+7}px;width:10px;height:1px;background:${P.sub};transform:rotate(-45deg)"></div>`;
+  };
+  return [
+    A(12,8,14,14,`background:${P.acc};border-radius:4px`),
+    L(32,5,96,20,14.7,P.ink,'点钞计算器','left','font-weight:700'),
+    A(132,5,32,20,`background:${P.accw};border-radius:5px;font-size:12px;font-weight:700;line-height:20px;text-align:center;color:${P.acc}`,'1×'),
+    L(166,5,40,20,12,P.cap,'1.5×','center'),
+    L(212,5,64,20,12,P.sub,'语速 100%','center'),
+    A(392,4,26,22,`border-radius:5px`), ic(392,'min'),
+    A(420,4,26,22,`border-radius:5px`), ic(420,'max'),
+    A(448,4,26,22,`border-radius:5px`), ic(448,'close'),
+    A(0,30,484,1,`background:${P.line}`)
+  ].join('');
+}
+
+/* ---------- 区域行 ---------- */
+function tabsNow(act){
+  const cOn = act==='count', lOn = act==='ledger';
+  const bt = (x,t,on) => A(x,35,40,19,`background:#fff;border:1px solid ${N.line};border-radius:5px;font-size:12px;line-height:17px;text-align:center;color:${on?N.sub:N.dim}`,t);
+  return [
+    L(14,35,80,17,13.3,cOn?N.ink:N.mut,'点钞','left','font-weight:700'),
+    bt(120,'清空',cOn), bt(164,'历史',cOn),
+    L(240,35,80,17,13.3,lOn?N.ink:N.mut,'累加','left','font-weight:700'),
+    bt(357,'清空',lOn), bt(412,'历史',lOn),
+    A(20,55,188,2,`background:${cOn?N.acc:N.bg}`),
+    A(228,55,236,2,`background:${lOn?N.acc:N.bg}`),
+    A(0,57,484,1,`background:${N.line}`)
+  ].join('');
+}
+function tabsPro(act){
+  const cOn = act==='count', lOn = act==='ledger';
+  const bt = (x,t,on) => A(x,37,44,22,`background:${on?'#fff':'transparent'};border:1px solid ${on?P.line:P.off};border-radius:5px;font-size:12px;line-height:20px;text-align:center;color:${on?P.sub:P.dim}`,t);
+  return [
+    L(20,36,44,22,14.7,cOn?P.ink:P.dim,'点钞','left','font-weight:700'),
+    bt(108,'清空',cOn), bt(156,'历史',cOn),
+    L(224,36,44,22,14.7,lOn?P.ink:P.dim,'累加','left','font-weight:700'),
+    bt(360,'清空',lOn), bt(408,'历史',lOn)
+  ].join('');
+}
+
+/* ---------- 面额表 ---------- */
+function countCardNow(act,empty,hideBody){
+  const on = act==='count', dim = !on;
+  const base = on ? N.card : N.paneoff, ln = on ? N.line : N.paneoffln;
+  const t = on ? N.ink : N.dim;
+  let h = A(20,58,188,406,`background:${base};border:1px solid ${ln};border-radius:10px`);
+  if (hideBody) return h;
+  h += L(30,64,40,14,12,N.hdr,'面额','right');
+  h += L(76,64,44,14,12,N.hdr,'数量','right');
+  h += L(124,64,72,14,12,N.hdr,'金额','right');
+  ROWS.forEach((r,i)=>{
+    const y = 82 + i*42;
+    const v = empty ? '' : r.q;
+    const amt = empty ? '0.00' : r.a;
+    h += A(24,y+19,5,5,`background:${on?r.c:N.dimdot};border-radius:3px`);
+    h += L(30,y+6,40,24,13.3,t,r.n,'right');
+    h += A(76,y+9,44,24,`background:${base};border:1px solid ${on?N.frame:N.dimln};border-radius:0;font-size:13.3px;line-height:22px;text-align:right;padding-right:3px;color:${t}`, v==='0'?'0':v);
+    h += L(124,y+6,72,24,13.3,t,amt,'right');
+    if (i<8) h += A(32,y+42,164,1,`background:${N.rowln}`);
+  });
+  return h;
+}
+function countCardPro(act,scn){
+  const on = act==='count', dim = !on, empty = (scn==='empty');
+  const base = on ? P.card : P.off, ln = on ? P.line : P.off;
+  const t = on ? P.ink : P.dim;
+  let h = A(20,58,192,408,`background:${base};border:1px solid ${ln};border-radius:8px`);
+  h += A(28,58,176,2,`background:${on?P.acc:P.line}`);
+  h += L(44,66,44,14,12,on?P.cap:P.dim,'面额','left');
+  h += L(92,66,44,14,12,on?P.cap:P.dim,'数量','right');
+  h += L(140,66,60,14,12,on?P.cap:P.dim,'金额','right');
+  ROWS.forEach((r,i)=>{
+    const y = 80 + i*42;
+    const foc = on && !empty && i===0 && scn!=='ledger';
+    const v = empty ? '' : r.q;
+    const amt = empty ? '0.00' : r.a;
+    const warnRow = r.warn && !empty;
+    if (foc) {
+      h += A(24,y+4,180,34,`background:#F5F8FF;border-radius:7px`);
+      h += A(24,y+11,2,20,`background:${P.acc};border-radius:1px`);
+    }
+    if (warnRow && on) h += A(24,y+4,180,34,`background:${P.warnbg};border-radius:7px`);
+    h += A(32,y+18,6,6,`background:${on?(warnRow?P.warn:r.c):P.dim};border-radius:3px`);
+    h += L(44,y+9,44,24,13.3,on?(warnRow?P.warn:t):t,r.n,'left');
+    const fldBorder = foc ? `2px solid ${P.acc}` : `1px solid ${on?P.line:P.off}`;
+    h += A(92,y+8,44,26,`background:${on?(warnRow?'#FFFBF2':'#fff'):P.off};border:${fldBorder};font-size:13.3px;line-height:${foc?22:24}px;text-align:right;padding-right:4px;color:${t}`, v);
+    h += L(140,y+9,60,24,13.3,on?(warnRow?P.warn:(empty||r.q==='0'?P.empty:P.ink)):P.dim,amt,'right');
+    if (i<8) h += A(32,y+42,168,1,`background:${on?P.soft:'#E9EBEF'}`);
+  });
+  return h;
+}
+
+/* ---------- 累加表 ---------- */
+function ledgerNow(act,hideBody,blank){
+  const on = act==='ledger', dim = !on;
+  const base = on ? N.card2 : N.paneoff, ln = on ? N.line2 : N.paneoffln;
+  const t = on ? N.ink : N.dim;
+  let h = A(228,58,236,406,`background:${base};border:1px solid ${ln};border-radius:10px`);
+  if (hideBody) return h;
+  h += L(240,64,102,14,12,N.hdr,'一列','right');
+  h += L(350,64,102,14,12,N.hdr,'二列','right');
+  for (let i=0;i<19;i++){
+    const y = 82 + i*19;
+    [1,2].forEach(col=>{
+      const x = col===1?240:350;
+      const val = blank ? '' : (col===1?(COL1[i]||''):(COL2[i]||''));
+      const bd = val ? `1px solid ${N.frame}` : `1px solid transparent`;
+      h += A(x,y,102,19,`background:${val&&on?'#fff':base};border:${bd};border-bottom:1px solid ${N.rowln};font-size:12px;line-height:17px;text-align:right;padding-right:4px;color:${t}`,val);
+    });
+  }
+  [177,272,367].forEach(gy=>{ h += A(240,gy,212,1,`background:${N.grp}`); });
+  h += A(240,443,212,20,`background:${N.sum};border-top:1px solid ${N.line2}`);
+  h += L(244,447,42,14,12,N.hdr,'一列和','left');
+  h += L(354,447,42,14,12,N.hdr,'二列和','left');
+  h += L(288,447,54,14,12,t,blank?'0.00':S1,'right');
+  h += L(398,447,54,14,12,t,blank?'0.00':S2,'right');
+  return h;
+}
+function ledgerPro(act,blank){
+  const on = act==='ledger', dim = !on;
+  const base = on ? P.card : P.off, ln = on ? P.line : P.off;
+  const t = on ? P.ink : P.dim;
+  let h = A(224,58,240,408,`background:${base};border:1px solid ${ln};border-radius:8px`);
+  h += A(232,58,224,2,`background:${on?P.acc:P.line}`);
+  h += L(236,66,102,14,12,on?P.cap:P.dim,'一列','right');
+  h += L(350,66,102,14,12,on?P.cap:P.dim,'二列','right');
+  for (let i=0;i<19;i++){
+    const y = 80 + i*19;
+    [1,2].forEach(col=>{
+      const x = col===1?236:350;
+      const val = blank ? '' : (col===1?(COL1[i]||''):(COL2[i]||''));
+      const foc = on && i===3 && col===1;
+      if (foc) h += A(x,y,102,19,`background:#fff;border:2px solid ${P.acc}`);
+      else if (val && on) h += A(x,y,102,19,`background:#fff;border:1px solid ${P.line}`);
+      else h += A(x,y,102,19,`border-bottom:1px solid ${on?'#F0F2F5':'#E9EBEF'}`);
+      if (val||foc) h += L(x,y,102,19,12,t,val,'right','padding-right:5px;line-height:17px');
+    });
+  }
+  [175,270,365].forEach(gy=>{ h += A(236,gy,216,1,`background:${on?'#DDE2E8':'#E9EBEF'}`); });
+  h += A(236,441,216,20,`background:${on?'#F6F7F9':P.off};border-top:1px solid ${on?P.line:P.off}`);
+  h += L(240,445,40,14,12,on?P.cap:P.dim,'一列和','left');
+  h += L(354,445,40,14,12,on?P.cap:P.dim,'二列和','left');
+  h += L(288,445,48,14,12,t,blank?'0.00':S1,'right');
+  h += L(398,445,52,14,12,t,blank?'0.00':S2,'right');
+  return h;
+}
+
+/* ---------- 结果卡 ---------- */
+function resultNow(scn){
+  const warn = scn!=='empty';
+  let h = A(20,469,444,77,`background:#fff;border:1px solid ${N.line};border-radius:10px`);
+  h += A(228,481,1,46,`background:${N.line}`);
+  h += L(32,473,40,14,12,N.hdr,'合计','left');
+  h += L(32,476,184,32,26.7,N.ink,scn==='empty'?'¥0.00':TOT,'right','font-weight:700;letter-spacing:-.4px');
+  if (warn) h += A(32,513,184,24,`background:${N.red};border-radius:6px;font-size:12px;font-weight:700;line-height:24px;text-align:center;color:#fff`,'真的有2角吗？');
+  else h += L(32,517,184,16,13.3,N.sub,'零元整','right');
+  h += L(240,473,40,14,12,N.hdr,'差额','left');
+  h += L(240,476,212,32,26.7,scn==='empty'?N.sub:N.warn,scn==='empty'?'0.00':DIFF,'right','font-weight:700;letter-spacing:-.4px');
+  h += L(240,517,212,16,13.3,N.sub,scn==='empty'?'':'叁仟贰佰贰拾元整','right');
+  return h;
+}
+function resultPro(scn){
+  const empty = scn==='empty';
+  let h = A(20,472,444,82,`background:#fff;border:1px solid ${P.line};border-radius:8px`);
+  h += A(228,481,1,58,`background:${P.line}`);
+  h += L(32,475,90,14,12,P.cap,'合计（元）','left');
+  h += L(32,491,168,32,29.3,P.ink,empty?'¥0.00':TOT,'right','font-weight:700;letter-spacing:-.5px');
+  h += L(32,527,168,15,12,empty?P.dim:P.sub,empty?'零元整':UP,'right');
+  h += L(240,475,150,14,12,P.cap,'差额 · 一列−二列','left');
+  h += L(240,491,212,32,29.3,empty?P.sub:P.warn,empty?'0.00':DIFF,'right','font-weight:700;letter-spacing:-.5px');
+  h += L(240,527,212,15,12,empty?P.dim:P.sub,empty?'':DUP,'right');
+  return h;
+}
+
+/* ---------- 操作条 / 状态行 ---------- */
+function actsNow(act,scn){
+  const dim = act!=='count' && scn!=='hist';
+  const btn = (x,w,cap,name) => {
+    const cw = Math.max(24, cap.length*7 + 8);
+    return A(x,556,w,34,`background:#fff;border:1px solid ${N.line};border-radius:6px`)
+      + A(x+(w-cw)/2,560,cw,13,`background:${N.keybg};border:1px solid ${N.line};border-radius:3px;font-family:Consolas,monospace;font-size:9.3px;line-height:11px;text-align:center;color:${N.hdr}`,cap)
+      + A(x,573,w,15,`font-size:12px;line-height:15px;text-align:center;color:${N.sub}`,name);
+  };
+  let h = '';
+  h += btn(20,74,'Ins','加入累加');
+  h += btn(101,50,'Del×2','清空');
+  h += btn(158,50,'Ctrl+Z','撤销');
+  h += btn(357,50,'Del×2','清空');
+  h += btn(414,50,'Ctrl+Z','撤销');
+  return h;
+}
+function actsPro(act,scn){
+  const empty = scn==='empty';
+  let h = '';
+  h += A(20,560,112,34,`background:${P.acc};border-radius:7px`);
+  h += L(34,560,60,34,13.3,'#fff','加入累加','left','font-weight:700');
+  h += A(100,570,24,14,`border:1px solid rgba(255,255,255,.5);border-radius:3px;font-family:Consolas,monospace;font-size:10.5px;line-height:12px;text-align:center;color:rgba(255,255,255,.9)`,'Ins');
+  h += A(140,560,64,34,`background:#fff;border:1px solid ${P.line};border-radius:7px;font-size:12px;line-height:32px;text-align:center;color:${P.sub}`,'撤销');
+  h += A(212,560,60,34,`background:#fff;border:1px solid ${P.line};border-radius:7px;font-size:12px;line-height:32px;text-align:center;color:${P.sub}`,'历史');
+  h += A(392,560,60,34,`background:#fff;border:1px solid ${P.line};border-radius:7px;font-size:12px;line-height:32px;text-align:center;color:${P.sub}`,'清空');
+  return h;
+}
+function statusPro(act,scn){
+  const map = {
+    input:['合计 ¥11,749.70 · 按 Ins 加入累加','Ins 入账 · Ctrl+Z 撤销'],
+    ledger:['差额 +3,220.00（一列多）','←→ 换列 · Enter 下一格'],
+    hist:['历史 · 点钞（只读）','Enter 回填 · Esc 关闭'],
+    empty:['输入张数 → Enter 报数 → Ins 加入累加','Enter 报数 · ↑↓ 换行']
+  };
+  const m = map[scn] || map.input;
+  return L(20,598,300,16,12,'#8A9199',m[0],'left')
+       + L(296,598,156,16,12,'#A8AEB6',m[1],'right');
+}
+
+/* ---------- 历史面板 ---------- */
+const DATES = ['26-12-20','26-12-15','26-12-14','26-12-06','26-12-02','26-11-29','26-11-28'];
+const RECS  = ['15:30:47 11,749.70','09:12:05 11,172.51','08:40:12 9,880.00'];
+function histNow(){
+  let h = A(20,58,444,406,`background:#fff;border:1px solid ${N.line};border-radius:10px`);
+  h += L(32,62,60,14,12,N.sub,'日期','left','font-weight:700');
+  h += L(96,62,128,14,12,N.sub,'记录','left','font-weight:700');
+  h += A(32,80,60,340,`border:1px solid #828790;background:#fff;overflow:hidden`);
+  DATES.forEach((d,i)=>{ h += L(32,i*17+80,58,17,10.7,i===0?'#fff':N.ink,d,'left',`padding-left:4px;${i===0?'background:'+N.acc:''}`); });
+  h += A(96,80,128,340,`border:1px solid #828790;background:#fff;overflow:hidden;white-space:nowrap`);
+  RECS.forEach((d,i)=>{ h += L(96,i*17+80,126,17,10.7,i===0?'#fff':N.ink,d,'left',`padding-left:4px;${i===0?'background:'+N.acc:''}`); });
+  return h;
+}
+function histPro(){
+  let h = A(20,58,444,496,`background:#fff;border:1px solid ${P.line};border-radius:8px`);
+  h += L(32,66,64,14,12,P.cap,'日期','left','font-weight:700');
+  h += L(104,66,300,14,12,P.cap,'记录（时间 / 金额）','left','font-weight:700');
+  h += A(408,64,44,22,`background:#fff;border:1px solid ${P.line};border-radius:5px;font-size:12px;line-height:20px;text-align:center;color:${P.sub}`,'关闭');
+  h += A(32,86,64,418,`background:#FAFBFC;border:1px solid ${P.soft};border-radius:6px;overflow:hidden`);
+  DATES.forEach((d,i)=>{ h += L(32,i*17+86,62,17,11,i===0?'#fff':P.ink,d,'left',`padding-left:6px;${i===0?'background:'+P.acc:''}`); });
+  h += A(104,86,348,418,`background:#FAFBFC;border:1px solid ${P.soft};border-radius:6px;overflow:hidden`);
+  RECS.forEach((s,i)=>{
+    const [t,a] = s.split(' ');
+    const bg = i===0?`background:${P.acc};color:#fff`:'color:'+P.ink;
+    h += A(104,i*17+86,348,17,`font-size:11px;line-height:17px;${bg}`);
+    h += A(110,i*17+86,80,17,`font-size:11px;line-height:17px;${i===0?'color:#fff':''};font-family:Consolas,monospace`,t);
+    h += A(300,i*17+86,144,17,`font-size:11px;line-height:17px;text-align:right;padding-right:6px;${i===0?'color:#fff':'color:'+P.ink};font-family:Consolas,monospace`,a);
+  });
+  h += L(32,524,420,16,12,'#8A9199','↑↓ 选择 · Tab 换列 · Enter 回填 · Esc 关闭','left');
+  return h;
+}
+
+/* ---------- 编号 ---------- */
+function badges(scn){
+  const list = scn==='hist'
+    ? [[10,466,116]]
+    : [[1,466,552],[2,466,92],[3,466,36],[6,466,68],[5,466,372],[7,466,600]];
+  return list.map(([n,l,t])=>A(l,t,15,15,`background:#2F6FEB;border-radius:50%;color:#fff;font-size:9px;font-weight:700;line-height:15px;text-align:center;box-shadow:0 2px 6px rgba(47,111,235,.35);z-index:20`,String(n))).join('');
+}
+
+function build(p, scn){
+  const act = (scn==='ledger') ? 'ledger':'count';
+  const hide = (scn==='hist');
+  let h = p ? headPro() : headNow();
+  h += p ? tabsPro(act) : tabsNow(act);
+  h += p ? countCardPro(act,scn) : countCardNow(act,scn==='empty',hide);
+  h += p ? ledgerPro(act,scn==='empty') : ledgerNow(act,hide,scn==='empty');
+  h += p ? resultPro(scn) : resultNow(scn);
+  h += p ? actsPro(act,scn) : actsNow(act,scn);
+  if (p) h += statusPro(act,scn);
+  if (scn==='hist') h += p ? histPro() : histNow();
+  if (p) h += badges(scn);
+  return h;
+}
+
+/* ---------- 交互 ---------- */
+const state = { view:'both', scn:'input', k:1 };
+const CAP = {
+  input:'点钞输入中 · 第 1 行聚焦',
+  ledger:'累加激活 · 点钞栏未激活（最常出现的状态）',
+  hist:'历史打开 · 只在当前栏',
+  empty:'空态 / 首次启动'
+};
+function render(){
+  const {view,scn,k} = state;
+  const nw = document.getElementById('winNow'), pr = document.getElementById('winPro');
+  nw.innerHTML = build(false,scn);
+  pr.innerHTML = build(true,scn);
+  document.getElementById('stageNow').style.display = view==='pro'?'none':'';
+  document.getElementById('stagePro').style.display = view==='now'?'none':'';
+  document.getElementById('capNow').textContent = CAP[scn];
+  document.getElementById('capPro').textContent = CAP[scn] + ' · 蓝点对应第 0 节';
+  [['vpNow',nw],['vpPro',pr]].forEach(([id,el])=>{
+    const vp = document.getElementById(id);
+    vp.style.width = (484*k)+'px';
+    vp.style.height = (622*k)+'px';
+    el.style.transform = `scale(${k})`;
+  });
+  document.querySelectorAll('#segView button').forEach(b=>b.classList.toggle('on', b.dataset.v===view));
+  document.querySelectorAll('#segScn button').forEach(b=>b.classList.toggle('on', b.dataset.v===scn));
+  document.querySelectorAll('#segScale button').forEach(b=>b.classList.toggle('on', parseFloat(b.dataset.v)===k));
+}
+document.querySelectorAll('#segView button').forEach(b=>b.onclick=()=>{state.view=b.dataset.v;render();});
+document.querySelectorAll('#segScn button').forEach(b=>b.onclick=()=>{state.scn=b.dataset.v;render();});
+document.querySelectorAll('#segScale button').forEach(b=>b.onclick=()=>{state.k=parseFloat(b.dataset.v);render();});
+const q = new URLSearchParams(location.search);
+if (q.get('view')) state.view = q.get('view');
+if (q.get('scn')) state.scn = q.get('scn');
+if (q.get('k')) state.k = parseFloat(q.get('k'));
+render();
+</script>
+</body>
+</html>
+
+
+
+
