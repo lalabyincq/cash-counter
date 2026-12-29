@@ -1,0 +1,37 @@
+# ── 编译产物 ──
+*.exe
+*.zip
+compiler/
+
+# ── 备份 / 临时 / 待删 ──
+*.bak
+*.bak.*
+*.bak_*
+_backup*/
+_backup_*/
+_待删除*/
+*.迁移备份_*
+*.tmp
+tmp/
+
+# ── 运行时业务数据（真实点钞/扎帐数据，不入库）──
+点钞计算器历史.json
+点钞计算器历史.bak.json
+点钞计算器历史.读取失败备份_*.json
+点钞记录_双栏.txt
+扎帐记录_双栏.txt
+点钞配置_双栏.ini
+错误日志.txt
+
+# ── 设计验证证据截图 ──
+design_dual/compare/
+程序图标设计需求.png
+
+# ── 外部参考件 ──
+☆票面算金额.xls
+
+# ── 编辑器 / 系统 ──
+.trae/
+Thumbs.db
+desktop.ini
+.DS_Store

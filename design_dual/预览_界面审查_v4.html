@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>点钞计算器 · 界面审查与优化清单 v4（仅预览）</title>
+<style>
+:root{
+  --ui:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --mono:"Consolas","Cascadia Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#E9EDF2;color:#1B1F24;font-family:var(--ui)}
+.page{width:1280px;margin:0 auto;padding:24px 0 56px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.eyebrow{font-size:11px;letter-spacing:.16em;color:#7C858F;font-weight:600}
+h1{margin:6px 0 6px;font-size:23px;line-height:31px;letter-spacing:-.2px}
+.lede{margin:0;font-size:12.5px;line-height:20px;color:#5C636B;max-width:940px}
+.tag{display:inline-flex;gap:6px;align-items:center;padding:6px 11px;border:1px solid #DCE2EA;background:#F3F6FA;border-radius:999px;font-size:11px;color:#5C636B;white-space:nowrap}
+.tag b{color:#2F6FEB}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;background:#fff;border:1px solid #DCE2EA;border-radius:10px;padding:9px 14px;margin:14px 0 16px;position:sticky;top:0;z-index:30;box-shadow:0 6px 18px rgba(22,31,44,.07)}
+.grp{display:flex;align-items:center;gap:8px}
+.grp .lb{font-size:11.5px;color:#6B7480}
+.seg{display:inline-flex;background:#EDF1F6;border-radius:7px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;font:inherit;font-size:11.5px;color:#5C636B;padding:4px 11px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.seg button:hover{background:#E4E9F0}
+.seg button.on{background:#fff;color:#2F6FEB;font-weight:600;box-shadow:0 1px 2px rgba(24,35,50,.12)}
+.tbhint{margin-left:auto;font-size:11px;color:#8A929B}
+
+.stages{display:flex;gap:26px;align-items:flex-start;padding:4px 0 8px;overflow-x:auto}
+.stage{flex:0 0 auto}
+.cap{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px 7px;font-size:11.5px;color:#6B7480}
+.cap b{font-size:12px;color:#1B1F24}
+.cap .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#C7CDD5;margin-right:6px;vertical-align:1px}
+.cap .dot.on{background:#2F6FEB}
+.vp{position:relative}
+.win{width:484px;height:622px;position:relative;overflow:hidden;border-radius:12px;background:#F7F8FA;border:1px solid #E2E5E9;box-shadow:0 16px 40px rgba(22,31,44,.14);transform-origin:top left}
+.a{position:absolute}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{width:15px;height:15px;border-radius:50%;background:#2F6FEB;color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(47,111,235,.35);z-index:12}
+
+.changes{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chg{background:#fff;border:1px solid #E3E8EF;border-radius:10px;padding:14px 16px;display:flex;gap:12px}
+.chg .n{flex:0 0 22px;height:22px;border-radius:50%;background:#2F6FEB;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.chg.p2 .n{background:#7C858F}
+.chg h3{margin:0 0 8px;font-size:13px;line-height:19px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pri{font-size:10px;line-height:16px;padding:0 6px;border-radius:999px;border:1px solid #F0C9C4;background:#FCEDEB;color:#A3302A;font-weight:600}
+.pri.p1{background:#FFF6E8;border-color:#F0DCC0;color:#8A5A10}
+.pri.p2{background:#F1F3F6;border-color:#E2E7EE;color:#6B7480}
+.chg dl{margin:0;font-size:11.5px;line-height:18px;color:#3F464E}
+.chg dt{float:left;width:34px;color:#8A929B;font-size:11px;line-height:18px}
+.chg dd{margin:0 0 6px 40px}
+.chg dd:last-child{margin-bottom:0}
+.chg dd ul{margin:0;padding-left:14px}
+.chg dd li{margin:0 0 3px}
+.chg code{font-family:var(--mono);font-size:10.5px;background:#F3F6FA;border:1px solid #E6EBF1;border-radius:4px;padding:0 4px;color:#3F464E}
+.chg .co{font-size:11px;color:#6B7480}
+.chg .co b{color:#1B1F24}
+
+.order{margin-top:16px;background:#fff;border:1px solid #E3E8EF;border-radius:10px;padding:14px 16px}
+.order h3{margin:0 0 8px;font-size:13px}
+.order ol{margin:0;padding-left:18px;font-size:11.5px;line-height:19px;color:#3F464E}
+.order li{margin-bottom:4px}
+.foot{margin-top:16px;padding:12px 16px;border:1px dashed #CBD4DF;border-radius:10px;font-size:11.5px;line-height:19px;color:#5C636B;background:#F4F7FA}
+.foot b{color:#1B1F24}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="head">
+    <div>
+      <div class="eyebrow">UI AUDIT · PREVIEW ONLY</div>
+      <h1>点钞计算器 · 界面审查与优化清单 v4</h1>
+      <p class="lede">按当前成品 484×622（双栏、1×/1.5×/最大化同一套基准坐标重建）1:1 复刻，用真机截图与源码坐标核定。下面每个数字都是在 1× 坐标系里量出来的，可直接换算成 <code>wx()/sx()</code> 改动。未改 exe、未编译。</p>
+    </div>
+    <div class="tag">未改 exe · 仅预览 <b>10 项 / P0 2 项</b></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="grp"><span class="lb">视图</span>
+      <div class="seg" id="segView">
+        <button data-v="now">现状</button><button data-v="pro">建议</button><button data-v="both" class="on">对照</button>
+      </div>
+    </div>
+    <div class="grp"><span class="lb">场景</span>
+      <div class="seg" id="segScn">
+        <button data-v="count">点钞激活</button><button data-v="ledger" class="on">累加激活</button><button data-v="hist">历史打开</button>
+      </div>
+    </div>
+    <div class="grp"><span class="lb">缩放</span>
+      <div class="seg" id="segScale">
+        <button data-v="1">1×</button><button data-v="1.15" class="on">默认</button><button data-v="1.5">1.5×</button><button data-v="1.63">最大</button>
+      </div>
+    </div>
+    <div class="tbhint">窗口里的编号 → 下方对应条目</div>
+  </div>
+
+  <div class="stages">
+    <div class="stage" id="stageNow">
+      <div class="cap"><span><i class="dot"></i><b>现状</b></span><span id="capNow">真机版式</span></div>
+      <div class="vp" id="vpNow"><div class="win" id="winNow"></div></div>
+    </div>
+    <div class="stage" id="stagePro">
+      <div class="cap"><span><i class="dot on"></i><b>建议方案</b></span><span id="capPro">编号对应下方逐条</span></div>
+      <div class="vp" id="vpPro"><div class="win" id="winPro"></div></div>
+    </div>
+  </div>
+
+  <div class="changes" id="changes">
+
+    <article class="chg">
+      <div class="n">1</div>
+      <div>
+        <h3>金额全部靠右：收敛成「卡片右缘 − 12px」一条轴 <span class="pri">P0</span></h3>
+        <dl>
+          <dt>现状</dt>
+          <dd>金额列本身其实是右对齐的（1× 下 <b>0.00</b> 右缘 195、表头「金额」右缘 195，一致）。真正的问题是整屏存在 <b>5 条不同的金额右缘</b>：面额表 195 / 合计 202 / 差额 454 / 一列和 342 / 二列和 452；结果带分隔线在 214，而上面两栏卡缝是 208–228，于是合计区只有 194 宽、差额区 250 宽，两个数字自然落不到同一条竖线上。大写金额是「居中」（合计大写中心 ≈118，数字实际中心 ≈154），和数字彻底脱轴；历史里的金额是左对齐并被截断（见第 10 条）。</dd>
+          <dt>改法</dt>
+          <dd>
+            <ul>
+              <li>定一条规则：<b>每个卡片内，数字右缘 = 卡片右缘 − 12px</b>，全部金额、差额、列和、大写都遵守。</li>
+              <li>金额列 124..196（208−12）→ 现状已符合，不动。</li>
+              <li>结果带分隔线 214 → <b>228</b>（与上方卡缝对齐）：合计区 20..228、差额区 228..464，与两栏卡片同栅格。</li>
+              <li>合计数字 32..204 → <b>32..216</b>；可用宽 164 → 184（「¥1,466,819.00」20pt≈175px，从此<b>不再自动缩号</b>）。</li>
+              <li>差额数字 236..456 → <b>240..452</b>（464−12）；一列和/二列和维持 342/452。</li>
+              <li>两处大写由 <code>Center</code> 改 <code>Right</code>，与数字同轴；超宽时沿用已有 <code>FitStaticFont</code> 缩到 8pt。</li>
+              <li>历史记录行拆「时间左 + 金额右」，右缘 452。</li>
+            </ul>
+          </dd>
+          <dt>影响</dt>
+          <dd class="co">控件：<b>gResultDiv</b>（x）、<b>gTotalLbl</b>（w 172→184）、<b>gUpperLbl</b>（对齐）、<b>lbDiff / gDiffLbl / gDiffUpper</b>（x 236→240、w 220→212、对齐）。全部走 <code>wx()/sx()</code>，<b>1× / 1.5× / 最大化</b>由 BuildGui 重建，自动同步；结果带仍是一张整卡，不用拆控件；历史面板不受此项影响。</dd>
+          <dt>风险</dt>
+          <dd class="co"><b>低</b>。合计可用宽变大后 20pt 不再缩号，需回归一次 8 位数总金额；差额区窄 8px，20pt 的 ±9 位数（≈190px）仍放得下。</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="chg">
+      <div class="n">2</div>
+      <div>
+        <h3>激活 / 未激活：用「结构分层」替代「把字刷淡」 <span class="pri">P0</span></h3>
+        <dl>
+          <dt>现状</dt>
+          <dd>区分只有三样：标题字色（#1B1F24 vs #9AA1A9）、标题下 40×2 蓝条、未激活栏文字统一刷成 #A6ACB3（白底 <b>2.3:1</b>）。卡片底色、边框、9 个白输入框、2 个按钮、9 个色点在两栏完全同强度 —— 远看两栏「一样响」，近看未激活栏又灰到读不清。截图 fin_s15_settled 里点钞栏的 0.00 就是这种中间态。</dd>
+          <dt>改法</dt>
+          <dd>
+            <ul>
+              <li><b>面</b>：激活卡 <code>#FFFFFF</code> + 边框 #E8EAEE；未激活卡 <code>#F3F5F8</code> + 边框 #E6EAEF（下沉一格）。</li>
+              <li><b>输入框</b>：未激活栏 9 个框的边框 #E2E6EC → <code>#E9EDF2</code>、底色改成卡底色，让白块「沉」下去；激活栏保持白底 + 1px #E2E6EC。</li>
+              <li><b>字</b>：未激活内容 <code>#767E88</code>（4.1:1，清次级但可读）；色点 #EFF1F4 → <code>#C7CDD5</code>。</li>
+              <li><b>标识</b>：标题下 40×2 蓝条换成<b>整卡宽的 2px accent 顶线</b>（点钞 20..208、累加 228..464，y=55），未激活不画；原 40×2 去掉避免重复。</li>
+              <li>结果带（合计/差额）已在 <code>gNoDim</code> 白名单，永远保持全强度 —— 不动。</li>
+            </ul>
+          </dd>
+          <dt>影响</dt>
+          <dd class="co">控件：<b>gCardCount / gCardLedger</b>（bg、ln）、<b>gEditBg / gEditBgBase</b>（9+38 个 Edit 需 Invalidate）、<b>gBarCount / gBarLedger</b>（40×2 → 188/236×2，仍在 wx 体系内）、<code>PaintEditFrame</code> 加一条「未激活侧不画框」判断、<code>SetPaneIndicator</code> 内统一重置。无新增控件。</dd>
+          <dt>风险</dt>
+          <dd class="co"><b>中低</b>。①每次切栏必须两侧一起重置 gEditBg，否则残留；②历史开关不改 gView，CloseHist 后需重刷一次；③最大化/缩放重建时状态由 gView 推导，天然同步。色值改动不影响任何坐标。</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="chg p1">
+      <div class="n">3</div>
+      <div>
+        <h3>表头与列内容对齐，表头字号提一档 <span class="pri p1">P1</span></h3>
+        <dl>
+          <dt>现状</dt>
+          <dd>面额表三个表头都是 <code>Right</code>：面额表头右缘 72，但面额文字是左对齐在 34 —— 表头压在「100元」右侧的空白上，和列内容毫无关系。数量（右缘 120）、金额（右缘 196）与列内数字一致，是对的；一列/二列右对齐到 342/452 也是对的。另外表头 8pt 与内容 10pt 只差 2pt，层级几乎看不出来。</dd>
+          <dt>改法</dt>
+          <dd><ul>
+            <li>面额表头改左对齐、落到 <b>x=34</b>，与列内容同一左缘（与左侧色点 24 形成 10px 缩进关系）。</li>
+            <li>数量 / 金额 / 一列 / 二列 保持右对齐到各自的数字轴。</li>
+            <li>表头字号 8 → <b>9pt</b>，色 #5C636B → #6B7480。</li>
+          </ul></dd>
+          <dt>影响</dt>
+          <dd class="co">控件：<b>hd1/hd2/hd3</b>（对齐、x）、<b>lgd1/lgd2</b>（字号）、表头行高 62..76 仍容得下 9pt。不影响任何列宽、不影响累加单元格。</dd>
+          <dt>风险</dt>
+          <dd class="co"><b>低</b>。9pt 表头与首行（82）之间只剩约 1px 视觉余量，必要时把表头 y 62→63。</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="chg p1">
+      <div class="n">4</div>
+      <div>
+        <h3>字号层级从 5 档收到 3 档 <span class="pri p1">P1</span></h3>
+        <dl>
+          <dt>现状</dt>
+          <dd>现在有 7pt（键帽）/ 8pt（表头、列和标签、提示、历史列）/ 9pt（清空历史按钮、合计标签、警示）/ 10pt（正文、大写）/ 20pt（合计、差额）共 5 档。主按钮「加入累加」只有 9pt，比正文还小；合计在总额超过约 158 万时自动缩号（avail=164，「¥1,466,819.00」20pt≈175px → 缩到 ≈18.7pt），缩完就和 20pt 的差额不同高、不同号，两个大数字当场失效为「一对」。</dd>
+          <dt>改法</dt>
+          <dd><ul>
+            <li>9pt：所有说明（表头、列和标签、合计/差额标签、按钮、键帽说明）；10pt：正文与金额；20pt：合计/差额。</li>
+            <li>主按钮「加入累加」9 → <b>10pt</b>。</li>
+            <li>合计缩号下限 12 → <b>14pt</b>，并让差额走同一个缩号函数，保持同号（配合第 1 项宽度 184，正常金额根本不会触发）。</li>
+          </ul></dd>
+          <dt>影响</dt>
+          <dd class="co">字号常量与 2 处宽度；<b>行高 42、输入框 24 一律不动</b>，所以不牵动任何栅格。历史列表字号不动。</dd>
+          <dt>风险</dt>
+          <dd class="co"><b>低</b>。9pt 键帽文字要确认 50–56px 键帽里放得下「Ctrl+Z」「PgUp/PgDn」（等宽 8pt ≈ 44/60px，后者需 keycap 保持 56 宽）。</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="chg p1">
+      <div class="n">5</div>
+      <div>
+        <h3>同一层级用两种灰：语义色与对比度统一 <span class="pri p1">P1</span></h3>
+        <dl>
+          <dt>现状</dt>
+          <dd>面额表表头、合计标签用 #5C636B（6.1:1），而一列/二列、一列和/二列和、<b>差额标签</b> 用 #B3B8BF（白底 <b>2.0:1</b>，几乎看不见）。合计标签比差额标签深一档，看起来像「差额不参与计算」。警示色 #B4690E 只给差额≠0 用，这点是对的。</dd>
+          <dt>改法</dt>
+          <dd><ul>
+            <li>所有说明文字统一 <b>#6B7480（4.75:1）</b>，只改 <code>C_HDRDIM</code> 一个常量，12 处引用自动生效。</li>
+            <li>大写金额保持 #5C636B（它是内容不是说明）。</li>
+            <li>面额色点 5 → 6px，饱和度保持（9 个色本来是识别锚点，别调淡）。</li>
+          </ul></dd>
+          <dt>影响</dt>
+          <dd class="co">纯颜色常量，零坐标。注意 <code>#B3B8BF</code> 目前同时被「未激活文字」链路复用（第 2 项已单独换成 #767E88），改常量前先确认两者已解耦。</dd>
+          <dt>风险</dt>
+          <dd class="co"><b>低</b>。唯一副作用是累加表头变深后，未激活栏的「一列/二列」会比现在显眼，需配合第 2 项一起看。</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="chg p2">
+      <div class="n">6</div>
+      <div>
+        <h3>累加网格降噪：38 个全框 → 只留横线，有值才描边 <span class="pri p2">P2</span></h3>
+        <dl>
+          <dt>现状</dt>
+          <dd>19 行 × 2 列 = 38 个单元格全部带 1px #E2E5E9 四边框，再加 3 条分组线、每行分隔线，整块像电子表格。空表和满表一样「吵」，数字反而被框线压住。</dd>
+          <dt>改法</dt>
+          <dd><ul>
+            <li>单元格默认无框：只画每行底的 1px #F2F4F7，每 5 行一条 #D9E0E8 分组线（现有三条保留）。</li>
+            <li><b>已填值</b>的单元格才显示 1px #E2E6EC + 白底；聚焦沿用现有 2px 蓝环。</li>
+            <li>不画竖线 —— 右对齐的数字本身就是列。</li>
+          </ul></dd>
+          <dt>影响</dt>
+          <dd class="co"><code>PaintEditFrame</code> 按「有值 / 无值」分支；<code>OnCellChange</code> 时补一次 Invalidate；<code>LayoutGrid</code> 与单元格尺寸不变，缩放/最大化/历史回填逻辑均不受影响。</dd>
+          <dt>风险</dt>
+          <dd class="co"><b>中低</b>。空表可填区域的识别度会下降；若觉得太「空」，保留两列外侧（240、452）两条竖线即可。需要真机看一眼空状态再定。</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="chg p2">
+      <div class="n">7</div>
+      <div>
+        <h3>底栏主次与对称：同一功能不要两个位置 <span class="pri p2">P2</span></h3>
+        <dl>
+          <dt>现状</dt>
+          <dd>左半是「加入累加」（32..108，实心墨色）＋「撤销」（116..168），但累加栏的「撤销」被推到 <b>400..452</b> 的最右端 —— 同一功能、两种位置、两种对齐；未激活时它还是个「灰一半的按钮」占着位。</dd>
+          <dt>改法</dt>
+          <dd><ul>
+            <li>累加栏撤销 x <b>400 → 240</b>（累加卡 228 + 12 内边距），两栏的第一个操作从此都落在各自栏的左内边距上。</li>
+            <li>「加入累加」保持唯一实心主按钮；未激活时继续走现有 btnpri→描边降级逻辑。</li>
+            <li>未激活按钮文字色 #A6ACB3 → #767E88（同第 2 项），不然会像禁用。</li>
+          </ul></dd>
+          <dt>影响</dt>
+          <dd class="co">控件：<b>gBtnUndo2</b> 一个坐标 + 按钮字号。仍在窗口内，热键 Ins/Ctrl+Z 完全不变。</dd>
+          <dt>风险</dt>
+          <dd class="co"><b>低</b>。点击区域从 400..452 移到 240..292，肌肉记忆会变一次，属于可接受的一次性成本。</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="chg p2">
+      <div class="n">8</div>
+      <div>
+        <h3>数字等宽：可选，代价已量化，建议先不做 <span class="pri p2">P2</span></h3>
+        <dl>
+          <dt>现状</dt>
+          <dd><code>FONT_NUM = "Segoe UI"</code>，数字是比例宽度（「1」比「0」窄），逐位输入时金额会横向跳。Win32 Static 无法开启 OpenType 的 tnum 特性，<b>只能换字体</b>。</dd>
+          <dt>改法</dt>
+          <dd><ul>
+            <li>A（推荐）：不动字体。右对齐后抖动只发生在行内，感知很弱。</li>
+            <li>B：只把金额列/列和/合计/差额换 Consolas 10pt —— 「999,900.00」从 63px 拉到 <b>78px</b>，金额列须 72 → 84，数量输入框 44 → 34。</li>
+            <li>C：全量等宽 —— 累加单元格 102 宽放不下 12 位，需同步减字号。</li>
+          </ul></dd>
+          <dt>影响</dt>
+          <dd class="co">B/C 会改动每行栅格与 38 个单元格宽度，且要在 1× / 1.5× / 最大化三种重建下各验证一次字体度量（<code>MeasureCtlText</code> 的结果会变，合计缩号逻辑也会跟着变）。</dd>
+          <dt>风险</dt>
+          <dd class="co"><b>中（B/C）</b>。收益是「数字不跳」，但会牺牲整体字重观感与栅格稳定性 —— 建议先只做 A + 第 1 项右对齐，观察一段时间再定。</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="chg p2">
+      <div class="n">9</div>
+      <div>
+        <h3>留白与密度：收紧底栏，把高度还给结果带 <span class="pri p2">P2</span></h3>
+        <dl>
+          <dt>现状</dt>
+          <dd>纵向四段：内容 58..464、结果带 469..541、按钮 547..571、快捷键两行 571..622。8 个键位提示常驻占 51px（窗口高度 8%），8pt 灰字；结果带 72px 里塞了「标签 / 20pt 数字 / 大写」三层，20pt 数字距上方卡片只有 5px。另外卡片顶 58 到表头 62 只有 4px，表头看着贴边。</dd>
+          <dt>改法</dt>
+          <dd><ul>
+            <li>键帽 56×13 → 50×12，说明 8 → 8.5pt，行距 18 → 17，整段 51 → 46px。</li>
+            <li>省出的 5px 给结果带：72 → <b>77px</b>，数字与标签各获得 2px 呼吸。</li>
+            <li>表头 y 62 → <b>64</b>（首行 82 不动），顶部留白 4 → 6px。</li>
+          </ul></dd>
+          <dt>影响</dt>
+          <dd class="co">快捷键 16 个控件、结果带卡高、按钮 y（547 → 548）。全部 wx/sx，缩放同步；<b>历史面板</b>的 hint（y428）与列表底 420 不受影响。</dd>
+          <dt>风险</dt>
+          <dd class="co"><b>中低</b>。结果带高度变化会牵动 6 个结果控件 + 3 个按钮坐标，需 1× / 1.5× / 最大化 / 历史 四态各回归一次。想零风险就只做「表头下移 2px」。</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="chg p2">
+      <div class="n">10</div>
+      <div>
+        <h3>历史面板：列表越界 15px，记录被裁 3px <span class="pri p2">P2</span></h3>
+        <dl>
+          <dt>现状</dt>
+          <dd>记录列表在 <b>96..223</b>，越出点钞卡片右缘（208）<b>15px</b>、直接插进两栏卡缝；宽 128 装不下 8pt Consolas 的记录串（「15:30:47 1,466,819.10」=123px，扣内边距必然截断，截图里就是「…1,466,819.」）；日期列 60px 也偏窄；历史只覆盖当前栏，另一栏的空网格还亮着，分散注意。</dd>
+          <dt>改法</dt>
+          <dd><ul>
+            <li>历史打开时铺一张 <b>20..464</b> 的白卡覆盖两栏（现在只盖当前栏）。</li>
+            <li>日期列 32..96（64）、记录列 100..452；记录行拆两段：时间左、<b>金额右对齐到 452</b>（复用第 1 项规则），金额不再是字符串尾巴。</li>
+            <li>列表行高由系统默认 13px 明确设为 17px，一屏 15 行。</li>
+          </ul></dd>
+          <dt>影响</dt>
+          <dd class="co"><code>HistOpen/Close</code> 里 5 个控件的 Move、<code>gHistVisRows</code> 计算、<code>OnDrawItem</code> 的 hlist 分支（要画两段）；回填/选择按索引，逻辑不用改。</dd>
+          <dt>风险</dt>
+          <dd class="co"><b>中高</b>（自定义绘制 + 两栏可见性）。建议拆两步：先只改宽度与金额右对齐（不动覆盖范围），跑一周再动覆盖。</dd>
+        </dl>
+      </div>
+    </article>
+
+  </div>
+
+  <div class="order">
+    <h3>建议落地顺序（每步可单独确认，不建议一次性打包）</h3>
+    <ol>
+      <li><b>第 1 步（纯坐标 + 纯色）</b>：第 1 项金额轴 + 第 3 项面额表头 + 第 5 项说明色 —— 只动 Text 的 x/w/对齐与 3 个色常量，回归 4 态即可。</li>
+      <li><b>第 2 步（激活态）</b>：第 2 项 + 第 7 项 —— 集中在 SetPaneIndicator / OnCtlColor / PaintEditFrame 三处，不碰坐标轴。</li>
+      <li><b>第 3 步（层级）</b>：第 4 项字号 3 档 + 合计缩号下限；第 9 项底栏收紧。</li>
+      <li><b>第 4 步（结构）</b>：第 6 项网格降噪 → 第 10 项历史面板；第 8 项等你决定后再动。</li>
+    </ol>
+  </div>
+
+  <div class="foot"><b>边界：</b>以上只改绘制、坐标与颜色，不改语音播报、撤销栈、历史过滤/回填、热键与金额计算。所有坐标都写在 484×622 基准坐标里，经 <code>wx()/sx()</code> 缩放，因此 1×、1.5×、最大化、历史面板四种状态共享同一套数字；风险主要来自「未激活栏 Edit 背景重刷」与「历史列表自定义绘制」两处，其余为纯 cookie-cutter 改动。<br><b>没有做的事：</b>没有编译、没有替换 exe、没有改 <code>点钞计算器_双栏.ahk</code>。</div>
+</div>
+
+<script>
+const C = {
+  bg:'#F7F8FA', card:'#FFFFFF', card2:'#FCFDFE', line:'#E8EAEE', line2:'#F0F2F5', roln:'#F2F4F7',
+  ink:'#1B1F24', sub:'#5C636B', mut:'#9AA1A9', hdrDim:'#B3B8BF', dimtxt:'#A6ACB3', dimline:'#EFF1F4',
+  acc:'#2F6FEB', rowAct:'#F2F7FF', seg:'#EDF1F6', keybg:'#EEF2F7', warn:'#B4690E',
+  grp:'#D9E0E8', sum:'#FBFCFE', frame:'#E2E5E9', fld:'#FFFFFF', focusln:'#2F6FEB'
+};
+const P = {
+  cardIn:'#F3F5F8', cardInLn:'#E6EAEF', cap:'#6B7480', inact:'#767E88', dotIn:'#C7CDD5',
+  fldLn:'#E2E6EC', fldIn:'#E9EDF2'
+};
+const D = [
+  {n:'100元', c:'#C0392B', q:'20', a:'2,000.00'},
+  {n:'50元',  c:'#1E8449', q:'9',  a:'450.00'},
+  {n:'20元',  c:'#8E5B2F', q:'4',  a:'80.00'},
+  {n:'10元',  c:'#2471A3', q:'7',  a:'70.00'},
+  {n:'5元',   c:'#7D3C98', q:'6',  a:'30.00'},
+  {n:'1元',   c:'#7D8B26', q:'8',  a:'8.00'},
+  {n:'5角',   c:'#B8860B', q:'2',  a:'1.00'},
+  {n:'2角',   c:'#17A589', q:'0',  a:'0.00'},
+  {n:'1角',   c:'#7F8C8D', q:'3',  a:'0.30'}
+];
+const T = {total:'¥2,639.30', up:'贰仟陆佰叁拾玖元叁角', diff:'+150.00', dup:'左比右多壹佰伍拾元整', s1:'1,394.65', s2:'1,244.65'};
+const COL1 = {2:'1,000.00', 3:'300.00', 4:'94.65'};
+const COL2 = {1:'1,200.00', 2:'44.65'};
+const KEYS = [['Ins','加入累加'],['Del','清空'],['Ctrl+Z','撤销'],['Ctrl+H','历史'],
+              ['Ctrl+R','语速'],['Enter','报数'],['↑↓','换行'],['PgUp/PgDn','切区']];
+
+const A = (s, inner = '', extra = '') => `<div class="a ${extra}" style="${s}">${inner}</div>`;
+
+/* ---------- 顶部（现状/建议相同） ---------- */
+function head(){
+  return [
+    A(`left:14px;top:8px;width:16px;height:16px;border-radius:4px;background:#2F6FEB`),
+    A(`left:18.5px;top:11px;width:7px;height:10px;border-radius:1.5px;background:#fff;opacity:.92`),
+    A(`left:34px;top:7px;width:86px;font-size:10pt;font-weight:600;line-height:18px;color:${C.ink}`, '点钞计算器'),
+    A(`left:182px;top:6px;width:78px;height:20px;border-radius:6px;background:${C.seg}`),
+    A(`left:184px;top:8px;width:36px;height:16px;border-radius:5px;background:#fff;box-shadow:0 1px 2px rgba(24,35,50,.10);font-size:8pt;font-weight:600;color:${C.acc};line-height:16px;text-align:center`, '1×'),
+    A(`left:222px;top:8px;width:36px;height:16px;border-radius:5px;font-size:8pt;color:${C.sub};line-height:16px;text-align:center`, '1.5×'),
+    A(`left:264px;top:7px;width:38px;height:18px;border-radius:5px;border:1px solid ${C.line};background:#fff;font-size:8pt;color:${C.sub};line-height:17px;text-align:center`, '语速'),
+    A(`left:402px;top:7px;width:22px;height:18px;border-radius:5px;font-size:9pt;color:${C.sub};line-height:18px;text-align:center`, '—'),
+    A(`left:426px;top:7px;width:22px;height:18px;border-radius:5px;font-size:9pt;color:${C.sub};line-height:18px;text-align:center`, '□'),
+    A(`left:450px;top:7px;width:22px;height:18px;border-radius:5px;font-size:9pt;color:${C.sub};line-height:18px;text-align:center`, '×'),
+    A(`left:0;top:33px;width:484px;height:1px;background:${C.line}`)
+  ].join('');
+}
+
+/* ---------- 栏标题行 ---------- */
+function tabs(p, act){
+  const cOn = act === 'count', lOn = act === 'ledger';
+  const dimTxt = p ? P.inact : C.mut;
+  const barNow = p ? '' : (cOn ? A(`left:12px;top:52px;width:40px;height:2px;border-radius:2px;background:${C.acc}`)
+                                : A(`left:238px;top:52px;width:40px;height:2px;border-radius:2px;background:${C.acc}`));
+  const barPro = p ? (cOn ? A(`left:20px;top:55px;width:188px;height:2px;background:${C.acc}`)
+                            : A(`left:228px;top:55px;width:236px;height:2px;background:${C.acc}`)) : '';
+  return [
+    A(`left:14px;top:34px;width:80px;font-size:10pt;font-weight:600;line-height:19px;color:${cOn ? C.ink : dimTxt}`, '点钞'),
+    A(`left:120px;top:35px;width:40px;height:19px;border-radius:5px;border:1px solid ${C.line};background:#fff;font-size:9pt;color:${cOn ? C.sub : dimTxt};line-height:17px;text-align:center`, '清空'),
+    A(`left:164px;top:35px;width:40px;height:19px;border-radius:5px;border:1px solid ${C.line};background:#fff;font-size:9pt;color:${cOn ? C.sub : dimTxt};line-height:17px;text-align:center`, '历史'),
+    A(`left:240px;top:34px;width:80px;font-size:10pt;font-weight:600;line-height:19px;color:${lOn ? C.ink : dimTxt}`, '累加'),
+    A(`left:368px;top:35px;width:40px;height:19px;border-radius:5px;border:1px solid ${C.line};background:#fff;font-size:9pt;color:${lOn ? C.sub : dimTxt};line-height:17px;text-align:center`, '清空'),
+    A(`left:412px;top:35px;width:40px;height:19px;border-radius:5px;border:1px solid ${C.line};background:#fff;font-size:9pt;color:${lOn ? C.sub : dimTxt};line-height:17px;text-align:center`, '历史'),
+    barNow, barPro,
+    A(`left:0;top:57px;width:484px;height:1px;background:${C.line}`)
+  ].join('');
+}
+
+/* ---------- 面额表 ---------- */
+function tableCard(p, dim, showContent){
+  const capSize = p ? '9pt' : '8pt';
+  const capColor = p ? (dim ? '#8A929B' : P.cap) : C.sub;
+  const t = dim ? (p ? P.inact : C.dimtxt) : C.ink;
+  const cardBg = dim && p ? P.cardIn : C.card;
+  const cardLn = dim && p ? P.cardInLn : C.line;
+  let h = A(`left:20px;top:58px;width:188px;height:406px;border-radius:10px;border:1px solid ${cardLn};background:${cardBg}`);
+  if (!showContent) return h;
+  h += A(`left:${p ? 34 : 32}px;top:62px;width:40px;font-size:${capSize};line-height:14px;color:${capColor};text-align:${p ? 'left' : 'right'}`, '面额');
+  h += A(`left:76px;top:62px;width:44px;font-size:${capSize};line-height:14px;color:${capColor};text-align:right`, '数量');
+  h += A(`left:124px;top:62px;width:72px;font-size:${capSize};line-height:14px;color:${capColor};text-align:right`, '金额');
+
+  D.forEach((r, i) => {
+    const y = 82 + i * 42;
+    const focused = !dim && i === 0;
+    if (focused) {
+      h += A(`left:24px;top:${y + 2}px;width:172px;height:36px;border-radius:6px;background:${p ? '#F2F7FF' : C.rowAct}`);
+      h += A(`left:74px;top:${y + 13}px;width:48px;height:28px;border-radius:6px;background:${C.acc}`);
+    }
+    const dotC = dim ? (p ? P.dotIn : C.dimline) : r.c;
+    h += A(`left:24px;top:${y + 22}px;width:5px;height:5px;border-radius:50%;background:${dotC}`);
+    h += A(`left:34px;top:${y + 14}px;width:40px;font-size:10pt;line-height:17px;color:${t}`, r.n);
+    const fldLn = focused ? (dim ? t : cardBg) : (dim ? (p ? P.fldIn : C.frame) : (p ? P.fldLn : C.frame));
+    h += A(`left:76px;top:${y + 15}px;width:44px;height:24px;border:1px solid ${focused ? cardBg : fldLn};background:${cardBg};font-size:10pt;line-height:22px;text-align:right;padding-right:3px;color:${t}`, r.q);
+    h += A(`left:124px;top:${y + 14}px;width:72px;font-size:10pt;line-height:17px;text-align:right;color:${t}`, r.a, 'num');
+    if (i < 8) h += A(`left:32px;top:${y + 42}px;width:164px;height:1px;background:${C.roln}`);
+  });
+  return h;
+}
+
+/* ---------- 累加栏 ---------- */
+function ledgerCard(p, dim, showContent){
+  const capSize = p ? '9pt' : '8pt';
+  const capColor = p ? (dim ? '#8A929B' : P.cap) : C.hdrDim;
+  const t = dim ? (p ? P.inact : C.dimtxt) : C.ink;
+  let h = A(`left:228px;top:58px;width:236px;height:406px;border-radius:10px;border:1px solid ${dim && p ? P.cardInLn : C.line};background:${dim ? (p ? P.cardIn : C.card2) : (p ? '#FFFFFF' : C.card2)}`);
+  h += A(`left:240px;top:62px;width:102px;font-size:${capSize};line-height:14px;color:${capColor};text-align:right`, '一列');
+  h += A(`left:350px;top:62px;width:102px;font-size:${capSize};line-height:14px;color:${capColor};text-align:right`, '二列');
+  if (!showContent) return h;
+
+  const cellBg = dim && p ? 'transparent' : C.card2;
+  const cellW = (p && dim) ? 'transparent' : C.frame;
+  for (let i = 0; i < 19; i++) {
+    const y = 82 + i * 19;
+    for (const col of [1, 2]) {
+      const x = col === 1 ? 240 : 350;
+      const val = col === 1 ? (COL1[i] || '') : (COL2[i] || '');
+      let st = `left:${x}px;top:${y}px;width:102px;height:19px;font-size:9pt;line-height:18px;text-align:right;padding-right:4px;color:${t};`;
+      if (p) {
+        if (val) st += `border:1px solid ${C.frame};background:#fff;`;
+        else st += `border-bottom:1px solid ${C.roln};`;
+      } else {
+        st += `border:1px solid ${cellW};background:${cellBg};`;
+      }
+      h += A(st, val, 'num');
+    }
+  }
+  [177, 272, 367].forEach(gy => {
+    h += A(`left:240px;top:${gy}px;width:212px;height:1px;background:${C.grp}`);
+  });
+  h += A(`left:240px;top:443px;width:212px;height:20px;background:${C.sum};border-top:1px solid ${C.line2}`);
+  h += A(`left:244px;top:447px;width:42px;font-size:${capSize};line-height:14px;color:${capColor}`, '一列和');
+  h += A(`left:354px;top:447px;width:42px;font-size:${capSize};line-height:14px;color:${capColor}`, '二列和');
+  h += A(`left:288px;top:447px;width:54px;font-size:9pt;line-height:14px;text-align:right;color:${t}`, T.s1, 'num');
+  h += A(`left:398px;top:447px;width:54px;font-size:9pt;line-height:14px;text-align:right;color:${t}`, T.s2, 'num');
+  return h;
+}
+
+/* ---------- 结果带 ---------- */
+function resultBand(p){
+  const divX = p ? 228 : 214;
+  const totW = p ? 184 : 172;
+  const lbW  = p ? 212 : 220;
+  const lbX  = p ? 240 : 236;
+  const capSize = p ? '9pt' : '8pt';
+  const capColor = p ? P.cap : C.sub;
+  return [
+    A(`left:20px;top:469px;width:444px;height:72px;border-radius:10px;border:1px solid ${C.line};background:#fff`),
+    A(`left:${divX}px;top:481px;width:1px;height:46px;background:${C.line}`),
+    A(`left:32px;top:473px;width:40px;font-size:${capSize};line-height:14px;color:${capColor}`, '合计'),
+    A(`left:32px;top:476px;width:${totW}px;font-size:20pt;font-weight:700;line-height:34px;text-align:right;letter-spacing:-.4px;color:${C.ink}`, T.total),
+    A(`left:32px;top:517px;width:${totW}px;font-size:${p ? '9.5pt' : '10pt'};line-height:15px;color:${C.sub};${p ? 'text-align:right' : 'text-align:center'}`, T.up),
+    A(`left:${lbX}px;top:473px;width:40px;font-size:${capSize};line-height:14px;color:${p ? P.cap : C.hdrDim}`, '差额'),
+    A(`left:${lbX}px;top:476px;width:${lbW}px;font-size:20pt;font-weight:700;line-height:34px;text-align:right;letter-spacing:-.4px;color:${C.warn}`, T.diff),
+    A(`left:${lbX}px;top:517px;width:${lbW}px;font-size:${p ? '9.5pt' : '10pt'};line-height:15px;color:${C.sub};${p ? 'text-align:right' : 'text-align:center'}`, T.dup)
+  ].join('');
+}
+
+/* ---------- 底栏 ---------- */
+function actions(p, dimC, dimL, hideC){
+  const y = 547;
+  const primary = dimC
+    ? `background:${p ? P.cardIn : C.bg};border:1px solid ${p ? P.fldIn : C.dimline};color:${p ? P.inact : C.dimtxt}`
+    : `background:${C.ink};border:1px solid ${C.ink};color:#fff`;
+  let h = '';
+  if (!hideC) {
+    h += A(`left:32px;top:${y}px;width:76px;height:24px;border-radius:6px;${primary};font-size:${p ? '10pt' : '9pt'};line-height:22px;text-align:center;font-weight:500`, '加入累加');
+    h += A(`left:116px;top:${y}px;width:52px;height:24px;border-radius:6px;border:1px solid ${dimC ? (p ? P.fldIn : C.dimline) : C.line};background:${dimC ? (p ? P.cardIn : C.bg) : '#fff'};color:${dimC ? (p ? P.inact : C.dimtxt) : C.sub};font-size:9pt;line-height:22px;text-align:center`, '撤销');
+  }
+  const ux = p ? 240 : 400;
+  h += A(`left:${ux}px;top:${y}px;width:52px;height:24px;border-radius:6px;border:1px solid ${dimL ? (p ? P.fldIn : C.dimline) : C.line};background:${dimL ? (p ? P.cardIn : C.bg) : '#fff'};color:${dimL ? (p ? P.inact : C.dimtxt) : C.sub};font-size:9pt;line-height:22px;text-align:center`, '撤销');
+  return h;
+}
+
+function keys(p){
+  const capW = p ? 50 : 56, capH = p ? 12 : 13, pitch = p ? 17 : 18;
+  const capFont = p ? '8pt' : '7pt';
+  const txtSize = p ? '8.5pt' : '8pt';
+  let h = A(`left:20px;top:571px;width:444px;height:1px;background:${C.line2}`);
+  KEYS.forEach((k, i) => {
+    const ri = Math.floor(i / 4), ci = i % 4;
+    const x = 24 + ci * 108, y = 579 + ri * pitch;
+    h += A(`left:${x}px;top:${y}px;width:${capW}px;height:${capH}px;border-radius:3px;border:1px solid ${C.line};background:${C.keybg};font-family:var(--mono);font-size:${capFont};line-height:${capH - 2}px;text-align:center;color:${C.sub}`, k[0]);
+    h += A(`left:${x + capW + 4}px;top:${y - 1}px;width:50px;font-size:${txtSize};line-height:${capH + 2}px;color:${C.sub}`, k[1]);
+  });
+  return h;
+}
+
+/* ---------- 历史 ---------- */
+const DATES = ['26-12-20','26-12-15','26-12-14','26-12-06','26-12-02','26-11-29','26-11-28'];
+const RECS  = ['15:30:47 1,466,819.10','09:12:05 1,172,511.20'];
+
+function listRows(items, sel){
+  return items.map((s, i) => {
+    const selBg = i === sel ? `background:${C.acc};color:#fff;` : `color:${C.ink};`;
+    return A(`left:0;top:${i * 17}px;width:100%;height:17px;font-family:var(--mono);font-size:8pt;line-height:17px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${selBg}`, s);
+  }).join('');
+}
+
+function history(p, dimL){
+  if (!p) {
+    let h = '';
+    h += A(`left:32px;top:62px;width:60px;font-size:9pt;font-weight:600;line-height:14px;color:${C.sub}`, '日期');
+    h += A(`left:96px;top:62px;width:128px;font-size:9pt;font-weight:600;line-height:14px;color:${C.sub}`, '记录');
+    h += A(`left:32px;top:80px;width:60px;height:340px;border:1px solid #828790;background:#fff;overflow:hidden`, listRows(DATES, 0));
+    h += A(`left:96px;top:80px;width:128px;height:340px;border:1px solid #828790;background:#fff;overflow:hidden`, listRows(RECS, 0));
+    h += A(`left:32px;top:428px;width:172px;height:34px;font-size:8pt;line-height:17px;color:${C.sub}`, '^H开关 ↑↓选择 Tab换列 Enter回填 Esc关闭');
+    return h;
+  }
+  let h = A(`left:20px;top:58px;width:444px;height:410px;border-radius:10px;border:1px solid ${C.line};background:#fff`);
+  h += A(`left:32px;top:64px;width:64px;font-size:9pt;font-weight:600;line-height:14px;color:${P.cap}`, '日期');
+  h += A(`left:100px;top:64px;width:200px;font-size:9pt;font-weight:600;line-height:14px;color:${P.cap}`, '记录（时间左 / 金额右）');
+  const dateRows = DATES.map((d, i) => {
+    const sel = i === 0 ? `background:${C.acc};color:#fff;` : `color:${C.ink};`;
+    return A(`left:0;top:${i * 17}px;width:100%;height:17px;font-family:var(--mono);font-size:8pt;line-height:17px;padding-left:4px;white-space:nowrap;${sel}`, d);
+  }).join('');
+  const recRows = RECS.map((s, i) => {
+    const parts = s.split(' ');
+    const sel = i === 0 ? `background:${C.acc};color:#fff;` : `color:${C.ink};`;
+    return A(`left:0;top:${i * 17}px;width:100%;height:17px;font-family:var(--mono);font-size:8pt;line-height:17px;${sel}`,
+      `<span style="position:absolute;left:4px">${parts[0]}</span><span style="position:absolute;right:4px;font-variant-numeric:tabular-nums">${parts[1]}</span>`);
+  }).join('');
+  h += A(`left:32px;top:82px;width:64px;height:340px;background:#FBFCFE;border:1px solid ${C.line};overflow:hidden`, dateRows);
+  h += A(`left:100px;top:82px;width:352px;height:340px;background:#FBFCFE;border:1px solid ${C.line};overflow:hidden`, recRows);
+  h += A(`left:32px;top:430px;width:220px;height:34px;font-size:8pt;line-height:17px;color:${P.cap}`, '^H开关 ↑↓选择 Tab换列 Enter回填 Esc关闭');
+  return h;
+}
+
+/* ---------- 编号 ---------- */
+function badges(scn){
+  const list = scn === 'hist'
+    ? [[1,466,496],[2,466,22],[10,466,62]]
+    : [[1,466,496],[2,466,22],[3,4,60],[4,4,438],[5,4,300],[6,466,300],[7,466,547],[9,4,588]];
+  return list.map(([n, l, t]) => A(`left:${l}px;top:${t}px`, `${n}`, 'badge')).join('');
+}
+
+/* ---------- 组装 ---------- */
+function build(p, scn){
+  const act = scn === 'hist' ? 'count' : scn;
+  const dimC = act !== 'count', dimL = act !== 'ledger';
+  const hist = scn === 'hist';
+  let h = head() + tabs(p, act);
+  h += tableCard(p, dimC, !hist || p);
+  h += ledgerCard(p, dimL, !hist || p);
+  h += resultBand(p);
+  h += actions(p, dimC, dimL, hist);
+  h += keys(p);
+  if (hist) h += history(p, dimL);
+  if (p) h += badges(scn);
+  return h;
+}
+
+/* ---------- 交互 ---------- */
+const state = { view: 'both', scn: 'ledger', k: 1.15 };
+const CAP = {
+  count: '点钞激活 · 累加栏未激活',
+  ledger: '累加激活 · 点钞栏未激活（最常出现的状态）',
+  hist: '历史打开 · 覆盖当前栏'
+};
+
+function render(){
+  const { view, scn, k } = state;
+  const now = document.getElementById('winNow'), pro = document.getElementById('winPro');
+  now.innerHTML = build(false, scn);
+  pro.innerHTML = build(true, scn);
+  document.getElementById('stageNow').style.display = view === 'pro' ? 'none' : '';
+  document.getElementById('stagePro').style.display = view === 'now' ? 'none' : '';
+  document.getElementById('capNow').textContent = CAP[scn];
+  document.getElementById('capPro').textContent = CAP[scn] + ' · 编号对应下方';
+  [['vpNow', now], ['vpPro', pro]].forEach(([id, el]) => {
+    const vp = document.getElementById(id);
+    vp.style.width = (484 * k) + 'px';
+    vp.style.height = (622 * k) + 'px';
+    el.style.transform = `scale(${k})`;
+  });
+  document.querySelectorAll('#segView button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  document.querySelectorAll('#segScn button').forEach(b => b.classList.toggle('on', b.dataset.v === scn));
+  document.querySelectorAll('#segScale button').forEach(b => b.classList.toggle('on', parseFloat(b.dataset.v) === k));
+}
+
+document.querySelectorAll('#segView button').forEach(b => b.onclick = () => { state.view = b.dataset.v; render(); });
+document.querySelectorAll('#segScn button').forEach(b => b.onclick = () => { state.scn = b.dataset.v; render(); });
+document.querySelectorAll('#segScale button').forEach(b => b.onclick = () => { state.k = parseFloat(b.dataset.v); render(); });
+
+const q = new URLSearchParams(location.search);
+if (q.get('view')) state.view = q.get('view');
+if (q.get('scn')) state.scn = q.get('scn');
+if (q.get('k')) state.k = parseFloat(q.get('k'));
+
+render();
+</script>
+</body>
+</html>

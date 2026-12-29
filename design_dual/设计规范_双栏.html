@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>双栏点钞 · 界面设计规范 v1</title>
+<style>
+:root{
+  --bg:#F7F8FA; --card:#FFFFFF; --line:#E8EAEE; --line-soft:#F1F3F5;
+  --primary:#2F6FEB; --primary-hover:#1D4ED8; --primary-active:#1743B8; --primary-weak:#EDF3FE;
+  --ink:#1B1F24; --sub:#5C636B; --mut:#9AA1A9; --disabled:#C9CED4;
+  --warn:#B4690E; --warn-bg:#FFF6E5; --ok:#1E7A4C; --ok-bg:#EAF6EF;
+  --dim-text:#A6ACB3; --dim-line:#EFF1F4; --dim-bg:#FBFCFD;
+  --ui:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --mono:"Cascadia Mono","Consolas","SFMono-Regular","Courier New",monospace;
+  --r-card:10px; --r-ctl:6px; --r-input:4px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#FAFBFC;color:var(--ink);font-family:var(--ui);font-size:13px;line-height:1.6}
+body{padding:40px 32px 80px}
+h1{font-size:22px;font-weight:600;margin:0 0 6px}
+h2{font-size:16px;font-weight:600;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:13px;font-weight:600;margin:22px 0 10px;color:var(--ink)}
+p{margin:6px 0;color:var(--sub)}
+.lead{color:var(--sub);font-size:13px;max-width:900px}
+.doc{max-width:1360px;margin:0 auto}
+code{font-family:var(--mono);font-size:12px;background:#F2F4F7;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:#2A2F36}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#F7F8FA;font-weight:600;color:var(--sub);font-size:12px}
+td code{background:none;border:none;padding:0}
+.tok{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin-top:12px}
+.sw{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.sw .chip{height:44px}
+.sw .meta{padding:7px 10px;font-size:11.5px;color:var(--sub);line-height:1.5}
+.sw b{display:block;font-size:12px;color:var(--ink);font-weight:600}
+.sw i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.spec{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end;margin-top:8px}
+.spec .it{min-width:180px}
+.spec .lb{font-size:11px;color:var(--mut);font-family:var(--mono);margin-top:6px}
+.sample{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:18px 20px}
+
+/* component gallery */
+.gal{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start;margin-top:8px}
+.box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
+.box .cap{font-size:11px;color:var(--mut);margin-top:10px;font-family:var(--mono)}
+.btn{font-family:var(--ui);font-size:12.5px;border-radius:var(--r-ctl);cursor:default;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;white-space:nowrap}
+.btn-primary{height:28px;padding:0 14px;background:var(--primary);color:#fff;font-weight:600}
+.btn-primary.h{background:var(--primary-hover)}
+.btn-secondary{height:24px;padding:0 12px;background:#fff;border-color:var(--line);color:var(--sub);font-weight:500}
+.btn-secondary.h{background:#F6F7F9;border-color:#DDE1E7;color:var(--ink)}
+.btn-ghost{height:24px;padding:0 8px;background:transparent;color:var(--sub);font-weight:500}
+.btn-ghost.h{background:#F0F2F4;color:var(--ink)}
+.iconbtn{width:24px;height:24px;border-radius:var(--r-ctl);display:inline-flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;background:transparent;border:1px solid transparent}
+.iconbtn.h{background:#F0F2F4;color:var(--ink)}
+.iconbtn.close.h{background:#FDECEC;color:#C0392B}
+.ip{height:26px;border:1px solid var(--line);border-radius:var(--r-input);background:#fff;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;font-family:var(--mono);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);min-width:96px}
+.ip.focus{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-weak)}
+.ip.filled{background:#FAFBFC}
+.ip.dim{border-color:var(--dim-line);color:var(--dim-text);background:var(--dim-bg)}
+.ip .ph{color:var(--mut);font-weight:400;font-size:12px}
+
+/* layout mock */
+.screenwrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#EDEFF2;padding:0}
+.screen{width:1280px;height:680px;position:relative;background:linear-gradient(180deg,#E9EDF2,#EDF0F4)}
+.screen .taskbar{position:absolute;left:0;right:0;bottom:0;height:40px;background:#F2F4F7;border-top:1px solid #DFE3E8;font-size:11px;color:#8B9299;display:flex;align-items:center;padding:0 14px}
+.frame{position:absolute;border:1px dashed #A9B4C2;font-family:var(--mono);font-size:10.5px;color:#6B7785;background:rgba(255,255,255,.35)}
+.frame .tag{position:absolute;background:#fff;border:1px solid var(--line);border-radius:3px;padding:0 4px;transform:translateY(-50%);top:0;left:8px;white-space:nowrap}
+
+.win{position:absolute;left:230px;top:10px;width:820px;height:660px;background:var(--bg);border:1px solid #E2E5E9;border-radius:12px;display:flex;flex-direction:column;padding:12px 16px;box-shadow:0 12px 32px rgba(20,28,40,.10)}
+.win .top{height:36px;display:flex;align-items:center;gap:10px;flex:0 0 36px}
+.win .logo{width:16px;height:16px;border-radius:4px;background:var(--primary);opacity:.9}
+.win .appname{font-size:13px;font-weight:600;letter-spacing:.2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;height:24px;margin-left:10px}
+.seg span{display:flex;align-items:center;justify-content:center;width:42px;font-size:11.5px;color:var(--sub);background:#fff;border-right:1px solid var(--line)}
+.seg span:last-child{border-right:0}
+.seg span.on{background:var(--primary-weak);color:var(--primary);font-weight:600}
+.top .spacer{flex:1}
+.hr{height:1px;background:var(--line);margin:0 -16px;flex:0 0 1px}
+.regionrow{height:36px;display:flex;align-items:stretch;flex:0 0 36px;margin:0 -16px;padding:0 16px;gap:12px}
+.region{flex:1;display:flex;align-items:center;position:relative;padding-top:6px}
+.region .t{font-size:13px;font-weight:600;color:var(--mut)}
+.region.on .t{color:var(--ink)}
+.region .u{position:absolute;left:0;bottom:0;height:2px;width:40px;border-radius:2px;background:transparent}
+.region.on .u{background:var(--primary)}
+.region .acts{margin-left:auto;display:flex;gap:6px;align-items:center}
+.body{flex:1;display:flex;gap:12px;padding-top:8px}
+.pane{width:388px;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:12px}
+.card.grid-l{height:354px}
+.card.total{flex:1;display:flex;flex-direction:column}
+.card.grid-r{height:488px}
+.card.sum{height:56px;display:flex;align-items:center}
+.thead{display:flex;height:22px;align-items:center;font-size:11px;color:var(--sub);letter-spacing:.03em}
+.thead span{flex:1}
+.thead span.r{text-align:right}
+.trow{display:flex;align-items:center;height:34px;border-top:1px solid var(--line-soft);font-size:13px}
+.trow:first-of-type{border-top:0}
+.trow .c1{width:52px;color:var(--sub)}
+.trow .c2{flex:1;display:flex;justify-content:flex-end;padding-right:14px}
+.trow .c3{width:120px;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.trow .inp{width:96px;height:26px;border:1px solid var(--line);border-radius:var(--r-input);background:#fff;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;font-family:var(--mono);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.trow .inp.empty{color:var(--mut);font-weight:400}
+.trow .inp.focus{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-weak)}
+.trow .inp.dim{border-color:var(--dim-line);background:var(--dim-bg);color:var(--dim-text);font-weight:400}
+.total .lbl{font-size:11px;color:var(--sub);letter-spacing:.04em}
+.total .big{font-family:var(--mono);font-size:28px;font-weight:700;letter-spacing:-.2px;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums}
+.total .upper{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.5}
+.total .warnchip{margin-top:auto;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:6px;background:var(--warn-bg);color:var(--warn);font-size:11.5px;border:1px solid #F2E1C3;align-self:flex-start}
+.rt{display:flex;height:22px;align-items:center;font-size:10.5px;color:var(--sub)}
+.rt span{flex:1}
+.rt span.r{text-align:right}
+.rr{display:flex;align-items:center;height:22px;border-top:1px solid var(--line-soft);gap:8px;font-size:12px}
+.rr .ix{width:20px;color:var(--mut);font-family:var(--mono);font-size:10.5px;text-align:right}
+.rr .cell{flex:1;height:20px;border:1px solid var(--line);border-radius:3px;display:flex;align-items:center;justify-content:flex-end;padding:0 6px;font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+.rr .cell.dim{border-color:var(--dim-line);background:var(--dim-bg);color:var(--dim-text)}
+.rr .cell.dim.v{background:transparent;border-color:transparent;color:var(--dim-text)}
+.sum .k{flex:1;display:flex;flex-direction:column;gap:1px}
+.sum .k .n{font-size:10.5px;color:var(--dim-text);letter-spacing:.03em}
+.sum .k .v{font-family:var(--mono);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--dim-text)}
+.sum .k:last-child .v{color:var(--dim-text)}
+.dimmed .card{border-color:#EEF0F3}
+.dimmed .trow,.dimmed .rr{border-top-color:#F4F6F8}
+.dimmed .c1,.dimmed .c3{color:var(--dim-text)}
+.dimmed .thead{color:#B3B8BF}
+
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+.note{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:12.5px;color:var(--sub)}
+.note b{color:var(--ink);display:block;margin-bottom:4px;font-size:12.5px}
+.bad{color:#B42318}
+.ok{color:#1E7A4C}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#fff;color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<h1>双栏点钞 · 界面设计规范 v1</h1>
+<p class="lead">目标：把现有双栏版从“两块拼在一起”整理成一套界面——克制、浅色、细线、单一主色（参照 Trae 一类工具界面的气质）。本文件同时是规范与 1:1 预览：第 5 节整窗按 1 像素等于 1 逻辑像素绘制，可直接截图比对。</p>
+<div class="notes">
+  <div class="note"><b>三条硬约束</b>左区点钞、右区累加同宽同基线；左右两个“历史”互不干扰；未激活侧只压灰，不隐藏、不改内容。</div>
+  <div class="note"><b>达标线</b>1280×720（扣任务栏约 680 可用高）里默认 1× 完整可见；本方案默认窗口 820×660。</div>
+  <div class="note"><b>落地方式</b>全部尺寸取 4 的倍数，1× = 96dpi 逻辑像素；缩放时统一乘以 scale 再取整。</div>
+</div>
+
+<h2 id="fonts">1 · 字体</h2>
+<p>Windows 上真实存在、可逐级回退的字体栈。UI 文本用系统 UI 字体，所有数字用等宽字体，保证横向跳动为零。</p>
+<table>
+  <tr><th>用途</th><th>字体栈</th><th>字号 / 字重</th><th>行高</th><th>颜色</th></tr>
+  <tr><td>UI 文本（标题、标签、按钮）</td><td><code>"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif</code></td><td>—</td><td>—</td><td>—</td></tr>
+  <tr><td>数字（输入值、金额、合计、差额）</td><td><code>"Cascadia Mono","Consolas","SFMono-Regular","Courier New",monospace</code></td><td>—</td><td>—</td><td>—</td></tr>
+  <tr><td>应用标题 / 区域标题</td><td>UI 栈</td><td>13px / 600</td><td>20px</td><td>正文 <code>#1B1F24</code>；未激活 <code>#A6ACB3</code></td></tr>
+  <tr><td>表头、字段标签（面额 / 数量 / 金额 / 合计）</td><td>UI 栈</td><td>11px / 500，字距 .03em</td><td>16px</td><td>次要 <code>#5C636B</code></td></tr>
+  <tr><td>面额名、行内说明</td><td>UI 栈</td><td>13px / 400</td><td>34px 行内垂直居中</td><td>次要 <code>#5C636B</code></td></tr>
+  <tr><td>输入值（张数 / 金额格）</td><td>等宽栈</td><td>15px / 600，tabular-nums</td><td>控件高 26px 内居中</td><td>正文 <code>#1B1F24</code></td></tr>
+  <tr><td>行内金额（右列）</td><td>等宽栈</td><td>13px / 500，tabular-nums</td><td>与行同高</td><td>正文 <code>#1B1F24</code></td></tr>
+  <tr><td>合计主数字</td><td>等宽栈</td><td>28px / 700，字距 −.2px</td><td>35px</td><td>正文 <code>#1B1F24</code></td></tr>
+  <tr><td>大写金额</td><td>UI 栈</td><td>12px / 500</td><td>18px</td><td>次要 <code>#5C636B</code></td></tr>
+  <tr><td>提示 / 警告文字</td><td>UI 栈</td><td>11.5px / 500</td><td>18px</td><td>警告 <code>#B4690E</code></td></tr>
+</table>
+<div class="spec sample">
+  <div class="it"><div style="font:600 13px/20px var(--ui);color:#1B1F24">点钞</div><div class="lb">区域标题 13/600 · 20</div></div>
+  <div class="it"><div style="font:500 11px/16px var(--ui);letter-spacing:.03em;color:#5C636B">面额　数量　金额</div><div class="lb">表头 11/500 · 16</div></div>
+  <div class="it"><div style="font:600 15px/20px var(--mono);font-variant-numeric:tabular-nums;color:#1B1F24">0099</div><div class="lb">输入值 15/600 mono</div></div>
+  <div class="it"><div style="font:700 28px/35px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.2px">￥14,875.00</div><div class="lb">合计 28/700 mono</div></div>
+  <div class="it"><div style="font:500 12px/18px var(--ui);color:#5C636B">壹万肆仟捌佰柒拾伍元整</div><div class="lb">大写 12/500 · 18</div></div>
+</div>
+<p><b>为什么数字必须等宽：</b>输入 9→99 时数字位宽不变，右对齐序列不会左右跳；金额列小数点自动对齐。中文字体自带的“比例数字”在 GDI 下无法开启 tnum，因此数字一律走等宽栈，不用 YaHei 显示数字。</p>
+
+<h2 id="colors">2 · 色彩 token</h2>
+<p>单一主色是整套界面的“唯一强调”。除主色、警告、成功三种语义色外，其余全部是中性灰阶；不引入第二种强调色（如紫色、青色）。</p>
+<div class="tok">
+  <div class="sw"><div class="chip" style="background:#F7F8FA"></div><div class="meta"><b>--bg 页面底</b><i>#F7F8FA</i><br>窗口背景</div></div>
+  <div class="sw"><div class="chip" style="background:#FFFFFF"></div><div class="meta"><b>--card 卡片面</b><i>#FFFFFF</i><br>面板、表格、弹窗</div></div>
+  <div class="sw"><div class="chip" style="background:#E8EAEE"></div><div class="meta"><b>--line 分隔线</b><i>#E8EAEE</i><br>卡片描边、输入框边、总分隔</div></div>
+  <div class="sw"><div class="chip" style="background:#F1F3F5"></div><div class="meta"><b>--line-soft 行线</b><i>#F1F3F5</i><br>表格行分隔、组内细线</div></div>
+  <div class="sw"><div class="chip" style="background:#2F6FEB"></div><div class="meta"><b>--primary 主色</b><i>#2F6FEB</i><br>主按钮、激活标题下划线、聚焦描边</div></div>
+  <div class="sw"><div class="chip" style="background:#1D4ED8"></div><div class="meta"><b>--primary-hover</b><i>#1D4ED8</i><br>主按钮悬停；按下用 #1743B8</div></div>
+  <div class="sw"><div class="chip" style="background:#EDF3FE"></div><div class="meta"><b>--primary-weak 主色浅底</b><i>#EDF3FE</i><br>聚焦外环、选中分段、轻提示</div></div>
+  <div class="sw"><div class="chip" style="background:#1B1F24"></div><div class="meta"><b>--ink 正文</b><i>#1B1F24</i><br>标题、输入值、金额</div></div>
+  <div class="sw"><div class="chip" style="background:#5C636B"></div><div class="meta"><b>--sub 次要文字</b><i>#5C636B</i><br>标签、说明、次按钮文字</div></div>
+  <div class="sw"><div class="chip" style="background:#9AA1A9"></div><div class="meta"><b>--mut 占位灰</b><i>#9AA1A9</i><br>空值占位、禁用图标</div></div>
+  <div class="sw"><div class="chip" style="background:#A6ACB3"></div><div class="meta"><b>--dim-text 压灰文字</b><i>#A6ACB3</i><br>未激活侧全部文字与数字</div></div>
+  <div class="sw"><div class="chip" style="background:#EFF1F4"></div><div class="meta"><b>--dim-line 压灰描边</b><i>#EFF1F4</i><br>未激活侧输入框/按钮描边</div></div>
+  <div class="sw"><div class="chip" style="background:#B4690E"></div><div class="meta"><b>--warn 警告</b><i>#B4690E</i><br>2 角提醒文字；底 #FFF6E5</div></div>
+  <div class="sw"><div class="chip" style="background:#1E7A4C"></div><div class="meta"><b>--ok 成功</b><i>#1E7A4C</i><br>对账相符；底 #EAF6EF</div></div>
+</div>
+<p><b>未激活侧压灰用哪一层：</b>不用整块半透明遮罩（会把卡片也压灰、发闷），只替换“前景层”——文字/数字 → <code>--dim-text</code>，描边 → <code>--dim-line</code>，输入框底 → <code>#FBFCFD</code>，主按钮 → 底 <code>#EDEFF2</code> 字 <code>#A6ACB3</code>。卡片面仍为纯白、页面底不变，所以两区依旧像一套界面，只是一强一弱。</p>
+
+<h2 id="grid">3 · 栅格与对齐</h2>
+<table>
+  <tr><th>项</th><th>值</th><th>说明</th></tr>
+  <tr><td>基准单位</td><td>4px</td><td>所有间距、尺寸取 4 的倍数；8 为常规间距，12 为卡片间距，16 为页边距</td></tr>
+  <tr><td>窗口内边距</td><td>左右 16 / 上下 12</td><td>两区共享同一左右边距，视觉上同一容器</td></tr>
+  <tr><td>两区间距</td><td>12px</td><td>不画竖线，用留白分隔；避免“拼接感”</td></tr>
+  <tr><td>两区宽度</td><td>各 388px</td><td>388 = (820 − 16×2 − 12) / 2，严格同宽</td></tr>
+  <tr><td>卡片圆角</td><td>10px 卡片 / 6px 控件 / 4px 输入框</td><td>三层圆角逐级递减，形成层级而非随意</td></tr>
+  <tr><td>卡片描边</td><td>1px <code>--line</code></td><td>不用阴影；阴影只留给整窗（一次）</td></tr>
+  <tr><td>横向基线</td><td>y=92 起卡</td><td>两区首卡同顶；表头行高 22，首个数据行紧接其下</td></tr>
+  <tr><td>纵向基线</td><td>y=648 收底</td><td>两区最后一张卡片底边对齐（左：合计卡；右：汇总卡）</td></tr>
+  <tr><td>表内行高</td><td>左 34 / 右 22</td><td>行数不同（9 vs 20），允许行高不同，但表头、首行、底部三条线必须共用</td></tr>
+  <tr><td>金额列宽</td><td>左 120 / 右 自适应</td><td>金额一律右对齐，列右边缘距卡片内边 12</td></tr>
+</table>
+
+<h2 id="components">4 · 组件样式</h2>
+<div class="gal">
+  <div class="box">
+    <div class="btn btn-primary">加入累加 <span style="opacity:.75;font-family:var(--mono);font-size:11px">Ins</span></div>
+    <div class="cap">主按钮 · h28 · r6 · #2F6FEB 白字 12.5/600</div>
+  </div>
+  <div class="box">
+    <div class="btn btn-primary h" style="margin-bottom:10px">加入累加</div>
+    <div class="cap">悬停态 · #1D4ED8；按下 #1743B8</div>
+  </div>
+  <div class="box">
+    <div style="display:flex;gap:8px">
+      <div class="btn btn-secondary">历史</div>
+      <div class="btn btn-secondary h">历史</div>
+    </div>
+    <div class="cap">次按钮 · h24 · r6 · 1px #E8EAEE · 文字 #5C636B；悬停底 #F6F7F9</div>
+  </div>
+  <div class="box">
+    <div style="display:flex;gap:4px;align-items:center">
+      <div class="iconbtn">⌕</div>
+      <div class="iconbtn h">⌕</div>
+      <div class="iconbtn">语速</div>
+      <div class="iconbtn">—</div>
+      <div class="iconbtn">□</div>
+      <div class="iconbtn close h">×</div>
+    </div>
+    <div class="cap">图标按钮 · 24×24 · 悬停底 #F0F2F4；关闭悬停底 #FDECEC 字 #C0392B</div>
+  </div>
+  <div class="box">
+    <div class="seg" style="margin:0"><span class="on">1×</span><span>1.5×</span></div>
+    <div class="cap">分段切换 · h24 · 选中底 #EDF3FE 字 #2F6FEB 600</div>
+  </div>
+  <div class="box">
+    <div style="display:flex;flex-direction:column;gap:8px;width:150px">
+      <div class="ip"><span class="ph">0</span></div>
+      <div class="ip focus">99</div>
+      <div class="ip filled">120</div>
+      <div class="ip dim">—</div>
+    </div>
+    <div class="cap">输入框 默认 / 聚焦 / 填充 / 灰态 · h26 r4</div>
+  </div>
+  <div class="box">
+    <div style="width:220px">
+      <div class="trow" style="height:30px"><div class="c1">一百元</div><div class="c2"><span style="color:#1B1F24;font-family:var(--mono);font-size:13px">99</span></div><div class="c3">9,900.00</div></div>
+      <div class="trow" style="height:30px"><div class="c1">五十元</div><div class="c2"><span style="color:#1B1F24;font-family:var(--mono);font-size:13px">30</span></div><div class="c3">1,500.00</div></div>
+    </div>
+    <div class="cap">表行 · 行线 1px #F1F3F5 · 无竖线</div>
+  </div>
+</div>
+<table>
+  <tr><th>组件</th><th>尺寸</th><th>样式要点</th></tr>
+  <tr><td>主按钮（加入累加）</td><td>h28 / 内边距 0 14 / r6</td><td>唯一实心主色按钮；文字 12.5/600 白；快捷键提示用等宽 11px、透明度 75%</td></tr>
+  <tr><td>次按钮（历史 / 清空）</td><td>h24 / 内边距 0 12 / r6</td><td>白底 + 1px <code>--line</code>；文字 <code>--sub</code>；不抢主按钮</td></tr>
+  <tr><td>图标按钮（历史、语速、窗口三键）</td><td>24×24 / r6</td><td>无描边，仅悬停有底；关闭按钮悬停转红；图标线宽 1.25px</td></tr>
+  <tr><td>分段切换（1× / 1.5×）</td><td>h24 / 每段 42 宽</td><td>整体 1px 描边 r6，段间 1px 分隔；选中浅主色底</td></tr>
+  <tr><td>区域切换</td><td>标题 13/600 + 2px 下划线（宽 40）</td><td>激活：正文色 + 主色下划线；未激活：<code>--dim-text</code> 无下划线；整块可点</td></tr>
+  <tr><td>输入框</td><td>h26 / r4 / 数字 15/600 mono 右对齐</td><td>默认白底 1px 线；聚焦主色边 + 2px <code>--primary-weak</code> 外环；填充 #FAFBFC；灰态 <code>--dim-line</code> 边 + <code>--dim-text</code> 字</td></tr>
+  <tr><td>表格行</td><td>h34（左）/ h22（右）</td><td>仅有 1px 行线，无竖线、无斑马底；行内元素垂直居中</td></tr>
+  <tr><td>卡片</td><td>r10 / 1px <code>--line</code> / 内边距 12</td><td>纯白面；不使用投影与渐变</td></tr>
+  <tr><td>分隔线</td><td>1px</td><td>顶栏下方用 <code>--line</code>；表内用 <code>--line-soft</code>；表格外不再叠加</td></tr>
+</table>
+
+<h2 id="layout">5 · 布局稿（1280×720 可用区，1:1）</h2>
+<p>下方灰底为 1280×680 的可用工作区（720 减去 40 任务栏），中间是默认 1× 窗口 <b>820×660</b>，四周仍有留白、不贴边。虚线标出关键坐标：横向 16 / 404 / 416 / 804，纵向 12 / 52 / 92 / 446 / 454 / 648。</p>
+<div class="screenwrap">
+  <div class="screen">
+    <div class="frame" style="left:230px;top:0;width:820px;height:670px"><span class="tag">window 820×660 @ x230 y10</span></div>
+    <div class="win">
+      <div class="top">
+        <div class="logo"></div>
+        <div class="appname">点钞 · 累加</div>
+        <div class="seg"><span class="on">1×</span><span>1.5×</span></div>
+        <div class="btn-ghost" style="height:24px;padding:0 8px;font-size:12px;color:#5C636B">语速</div>
+        <div class="spacer"></div>
+        <div class="iconbtn">—</div>
+        <div class="iconbtn">□</div>
+        <div class="iconbtn close">×</div>
+      </div>
+      <div class="hr"></div>
+      <div class="regionrow">
+        <div class="region on">
+          <div class="t">点钞</div>
+          <div class="u"></div>
+          <div class="acts">
+            <div class="btn btn-secondary">历史</div>
+          </div>
+        </div>
+        <div class="region dimmed">
+          <div class="t">累加</div>
+          <div class="u"></div>
+          <div class="acts">
+            <div class="btn btn-secondary" style="border-color:#EFF1F4;color:#A6ACB3">历史</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="body">
+        <!-- left pane -->
+        <div class="pane">
+          <div class="card grid-l">
+            <div class="thead"><span>面额</span><span class="r" style="max-width:96px">数量</span><span class="r">金额</span></div>
+            <div class="trow"><div class="c1">一百元</div><div class="c2"><div class="inp focus">99</div></div><div class="c3">9,900.00</div></div>
+            <div class="trow"><div class="c1">五十元</div><div class="c2"><div class="inp">30</div></div><div class="c3">1,500.00</div></div>
+            <div class="trow"><div class="c1">二十元</div><div class="c2"><div class="inp">12</div></div><div class="c3">240.00</div></div>
+            <div class="trow"><div class="c1">十元</div><div class="c2"><div class="inp empty">0</div></div><div class="c3">0.00</div></div>
+            <div class="trow"><div class="c1">五元</div><div class="c2"><div class="inp empty">0</div></div><div class="c3">0.00</div></div>
+            <div class="trow"><div class="c1">一元</div><div class="c2"><div class="inp empty">0</div></div><div class="c3">0.00</div></div>
+            <div class="trow"><div class="c1">五角</div><div class="c2"><div class="inp empty">0</div></div><div class="c3">0.00</div></div>
+            <div class="trow"><div class="c1">两角</div><div class="c2"><div class="inp empty">0</div></div><div class="c3">0.00</div></div>
+            <div class="trow"><div class="c1">一角</div><div class="c2"><div class="inp empty">0</div></div><div class="c3">0.00</div></div>
+          </div>
+          <div class="card total">
+            <div class="lbl">合计</div>
+            <div class="big">￥11,640.00</div>
+            <div class="upper">壹万壹仟陆佰肆拾元整</div>
+            <div class="warnchip">两角有数 · 请核对</div>
+          </div>
+        </div>
+        <!-- right pane, inactive -->
+        <div class="pane dimmed">
+          <div class="card grid-r">
+            <div class="rt"><span>一列</span><span class="r" style="max-width:120px">二列</span></div>
+            <div class="rr"><div class="ix">1</div><div class="cell v">1,200.00</div><div class="cell v">300.00</div></div>
+            <div class="rr"><div class="ix">2</div><div class="cell v">860.00</div><div class="cell v">120.00</div></div>
+            <div class="rr"><div class="ix">3</div><div class="cell v">1,580.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">4</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">5</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">6</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">7</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">8</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">9</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">10</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">11</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">12</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">13</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">14</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">15</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">16</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">17</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">18</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">19</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+            <div class="rr"><div class="ix">20</div><div class="cell v">0.00</div><div class="cell v">—</div></div>
+          </div>
+          <div class="card sum">
+            <div class="k"><div class="n">一列和</div><div class="v">3,640.00</div></div>
+            <div class="k"><div class="n">二列和</div><div class="v">420.00</div></div>
+            <div class="k"><div class="n">差额</div><div class="v">3,220.00</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="taskbar">任务栏（40px）</div>
+  </div>
+</div>
+<div class="notes">
+  <div class="note"><b>左区纵向</b>卡A y92–446（表头 22 + 9×34）；卡B y454–648（合计 28px、大写 12px、警告 chip 贴底 12）。</div>
+  <div class="note"><b>右区纵向</b>卡C y92–580（表头 22 + 20×22）；卡D y588–648（三段汇总同排，各占 1/3）。</div>
+  <div class="note"><b>两区共用</b>标题行 y52–88，激活区 2px 下划线贴 y86–88；右侧“历史”按钮与标题同一基线。</div>
+</div>
+
+<h2 id="impl">6 · 实现说明（AutoHotkey + GDI+）</h2>
+<table>
+  <tr><th>规范项</th><th>能否原样做到</th><th>做法 / 折中</th></tr>
+  <tr><td>字体栈逐级回退</td><td class="bad">不能原样</td><td>GDI 只接受单一字体名，无 CSS 回退链。启动时依次探测已安装字体（枚举注册表 Fonts 或试建字体），取第一个可用的：<code>Segoe UI Variable Text → Segoe UI → Microsoft YaHei UI</code>；数字固定 <code>Cascadia Mono → Consolas</code>（Consolas 自 Vista 起必有）。</td></tr>
+  <tr><td>600 字重</td><td class="bad">部分折中</td><td>GDI+ 可靠只有 400/700；600 会被合成为假粗。标题用 700、其余强调用 400 + 颜色/字号区分；如坚持 600，需 GDI+ <code>Font</code> 的 Style 位组合，效果随字体不同。</td></tr>
+  <tr><td>数字等宽、不跳动</td><td class="ok">可原样</td><td>数字控件统一等宽栈、右对齐；金额列固定宽度，避免宽度回流。</td></tr>
+  <tr><td>行高微调（如 22/34）</td><td class="bad">部分折中</td><td>原生 Edit 不能设行高，只能设控件高度并靠内边距近似垂直居中；非编辑类文本用自绘（GDI+ 可精确控制基线）。</td></tr>
+  <tr><td>输入框圆角 / 内边距 / 聚焦外环</td><td class="bad">需自绘</td><td>原生 Edit 无这些属性。做法：Edit 去边框（<code>-Border</code>），底下垫一块自绘矩形（圆角 4、1px 边、聚焦时 2px 浅主色外环），Edit 内缩 2px；聚焦换色走现有 <code>WM_CTLCOLOREDIT</code> 即可，无需重建。</td></tr>
+  <tr><td>文字抗锯齿</td><td class="ok">可原样</td><td>GDI+ 设 <code>TextRenderingHintClearTypeGridFit</code> 即可获得系统级 ClearType；自绘文本统一走 GDI+ 而非 GDI <code>TextOut</code>。</td></tr>
+  <tr><td>卡片圆角、1px 描边</td><td class="ok">可原样</td><td>沿用现有 <code>AddDraw</code> + <code>OnDrawItem</code>，圆角路径 + <code>DrawPath</code> 描边；注意高 DPI 下 1px 需按 <code>round(1*scale)</code> 取整，否则发虚。</td></tr>
+  <tr><td>行线 / 分隔线</td><td class="ok">可原样</td><td>1px 自绘线；DPR 非整数时向上取整并偏移 0.5px（GDI+ 半像素对齐）。</td></tr>
+  <tr><td>未激活侧压灰</td><td class="ok">已具备</td><td>现有 <code>IsDimCtl</code> 机制换 token 即可：文字 <code>#A6ACB3</code>、描边 <code>#EFF1F4</code>、输入底 <code>#FBFCFD</code>；切换只 <code>RedrawWindow</code>，不重建、不丢焦点。</td></tr>
+  <tr><td>悬停态</td><td class="ok">可原样</td><td>现有 <code>RegHover</code> + 自绘即可；建议只做即时色变，不加渐变过渡（原生逐控件重绘易闪）。</td></tr>
+  <tr><td>投影</td><td class="bad">不建议</td><td>GDI+ 无模糊投影，需逐像素模糊，代价高且易闪。整窗最多保留系统阴影，卡片一律无投影。</td></tr>
+  <tr><td>图标（历史/语速/窗口键）</td><td class="bad">部分折中</td><td>Segoe Fluent Icons 仅 Win11 可靠。建议自绘 1.25px 线条路径（时钟、扬声器、横线、方框、叉），跨版本一致；不引入图标字体依赖。</td></tr>
+  <tr><td>区域切换 2px 下划线</td><td class="ok">可原样</td><td>现有标题控件下方加一条 2px 自绘条，随焦点切换换色，尺寸 40×2、圆角 2。</td></tr>
+</table>
+<div class="notes">
+  <div class="note"><b>尺寸换算</b>本文件所有 px 为 1× 逻辑像素；实现里统一 <code>round(px * gScale)</code>，并在 1× 校验 820×660 ≤ 可用工作区，放不下时按现有逻辑整窗降档。</div>
+  <div class="note"><b>迁移顺序建议</b>① token 常量替换（颜色）→ ② 字号/字族替换 → ③ 卡片描边与行线 → ④ 输入框自绘外框 → ⑤ 按钮三态统一 → ⑥ 压灰 token 对齐。每步可独立回滚。</div>
+  <div class="note"><b>不建议动的</b>交互与语音规则（PgUp/PgDn 切区、回车报“张数面额”、Ctrl+Z 全局、历史互不干扰）本方案一律不改，只换外观。</div>
+</div>
+
+</div>
+</body>
+</html>
