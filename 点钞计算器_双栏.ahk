@@ -34,8 +34,8 @@ gCountPage := []
 gLedgerPage := []
 gHintCtls := []
 gNoDim := Map()
-gSepTabs := 0
 gBtnReg := 0, gBtnClearCount := 0, gBtnUndo := 0, gHuoJiLbl := 0, gLgd1 := 0, gLgd2 := 0
+gStatusLbl := 0, gStatusMsg := "", gStatusKeys := "", gGuided := false
 gCells1 := [], gCells2 := [], gCellByHwnd := Map()
 gSumLbl := 0, gSum2Lbl := 0, gDiffLbl := 0, gDiffUpper := 0, gDiffFitText := "", gBtnClear := 0, gBtnUndo2 := 0
 gSuspendCell := false
@@ -45,11 +45,11 @@ gLastDelTick := 0
 gDelPending := false, gDelHwnd := 0, gDelText := ""
 gUndo := []
 gScalePos := 0
-gMaxed := false, gMaxPrevScale := 1, gMaxPrevPos := 0
+gMaxed := false, gMaxPrevPos := 0
 gBuildWorkArea := 0, gForcePos := 0
 gHoverMap := Map(), gHoverHwnd := 0, gHandCur := 0
 gTotalFen := 0
-gWarn := 0, gWarnRow := 0
+gWarnRow := 0
 gDot := 0, gDotW := 60, gDotH := 60, gCatDC := [], gCatDelay := [], gCatFrame := 0, gCatSize := 60
 gMouseHook := 0, gMouseProc := 0, gCatWheelAcc := 0, gCatGifSrc := ""
 gHistOpen := false, gHistConfirm := false, gHistDates := [], gHistLines := [], gHistCurLines := [], gHistVisRows := 13
@@ -67,7 +67,7 @@ gCardLedger := 0
 gGdip := 0, gSubProc := 0, gTitleImg := 0
 gRatePct := 100, gRateWin := 0, gRateOpen := false, gBtnRate := 0
 gRateWheelAcc := 0
-; ── v5 色彩 token（14 个，全部 Win7 安全）──────────────────────────
+; ── v5 色彩 token（主阶 14 个 + 3 组语义色，全部 Win7 安全）──────────
 global C_BG      := 0xF4F5F7   ; bg        页面底，比卡片低一档
 global C_CARD    := 0xFFFFFF   ; card      激活卡、结果卡
 global C_CARDOFF := 0xEEF0F3   ; card-off  未激活卡
@@ -107,6 +107,7 @@ ResolveFonts()
 gSubProc := CallbackCreate(SubWndProc, , 4)
 LaunchVoiceWorker()
 LoadLedger()
+InitGuided()
 gStartDirty := false
 Loop GRID_ROWS {
 if (gCol1Text[A_Index] != "" || gCol2Text[A_Index] != "")
@@ -189,20 +190,20 @@ FontFamilyOk(name) {
 }
 BuildGui(showNow := true) {
 global gWin, gRows, gTotalLbl, gUpperLbl, gBtnClose, gBtnMin, gBtnMax, gSepTop
-global gBtnScale1, gBtnScale2, gBtnRate
-global gSepTabs, gCountPage, gLedgerPage, gHintCtls, gNoDim
+global gBtnRate, gRatePct
+global gCountPage, gLedgerPage, gHintCtls, gNoDim
 global gBtnReg, gBtnClearCount, gHuoJiLbl, gBtnUndo
 global gCells1, gCells2, gCellByHwnd, gSumLbl, gSum2Lbl, gDiffLbl, gDiffUpper, gBtnClear, gBtnUndo2
 global gCol1Text, gCol2Text, gSuspendCell
-global gWarn, gWarnRow
+global gWarnRow
 global gScale, gView, gHoverMap, gHoverHwnd, gScalePos, gShowPos, gBuildWorkArea, gForcePos
 global gFrame, gCardTitle, gCardTabs, gCardCount, gCardResult
 global gCardLedger
 global gHistDateLb, gHistRecLb, gHistHint, gHistLblDate, gHistLblRec, gBtnHist, gTitleImg, gHistBack
 global gTtlCount, gTtlLedger, gBarCount, gBarLedger
-global gFbox1, gFbox2, gEditBgBase, gFocusEdit
-global gHd1, gHd2, gHd3, gRowLns, gGridLns, gSepMid, gSumStrip, gSumLab1, gSumLab2
-global gLgd1, gLgd2
+global gEditBgBase, gFocusEdit
+global gHd1, gHd2, gHd3, gRowLns, gGridLns, gSumStrip, gSumLab1, gSumLab2
+global gLgd1, gLgd2, gStatusLbl
 gRowLns := [], gGridLns := []
 gHoverMap := Map(), gHoverHwnd := 0
 gWin := Gui("-Caption +AlwaysOnTop +ToolWindow", APP_TITLE)
@@ -218,65 +219,56 @@ s := gScale
 }
 wh0 := sx(H_LEDGER)
 gFrame := AddDraw("frame", 0, 0, wx(DUAL_W), wh0, sx(12), "")
-gCardTitle := AddDraw("card", wx(14), sx(8), wx(16), wx(16), sx(4), "", C_BG, C_BG, "title")
+gCardTitle := AddDraw("card", wx(20), sx(7), wx(16), wx(16), sx(4), "", C_BG, C_BG, "title")
 gCardTabs := 0
-gCardCount := AddDraw("card", wx(20), sx(58), wx(188), sx(406), sx(10), "")
-gCardResult := AddDraw("card", wx(20), sx(469), wx(444), sx(77), sx(10), "")
-gCardLedger := AddDraw("card2", wx(228), sx(58), wx(236), sx(406), sx(10), "")
+gCardCount := AddDraw("card", wx(20), sx(58), wx(192), sx(408), sx(8), "")
+gCardResult := AddDraw("card", wx(20), sx(472), wx(444), sx(82), sx(8), "")
+gCardLedger := AddDraw("card2", wx(224), sx(58), wx(240), sx(408), sx(8), "")
 gCountPage.Push(gCardCount), gCountPage.Push(gCardResult)
 gLedgerPage.Push(gCardLedger), gLedgerPage.Push(gCardResult)
-gResultDiv := gWin.Add("Text", Format("x{} y{} w1 h{}", wx(228), sx(481), sx(46)), "")
+gResultDiv := gWin.Add("Text", Format("x{} y{} w1 h{}", wx(228), sx(481), sx(58)), "")
 CtlColor(gResultDiv.Hwnd, BGR(C_LINE), BGR(C_LINE))
 gCountPage.Push(gResultDiv), gLedgerPage.Push(gResultDiv)
-gWin.SetFont("s" sf(10*s) " bold c" Hx(C_INK), FONT_UI)
+gWin.SetFont("s" sf(11*s) " bold c" Hx(C_INK), FONT_CN)
 iconPng := A_Temp "\dcm_title_icon.png"
 if !FileExist(iconPng)
 FileInstall("D:\上班工具\icon_mine.png", iconPng, 1)
 if (!gTitleImg && FileExist(iconPng))
 DllCall("gdiplus\GdipLoadImageFromFile", "wstr", iconPng, "ptr*", &gTitleImg, "int")
-ttl := gWin.Add("Text", Format("x{} y{} w{}", wx(34), sx(8), wx(86)), "点钞计算器")
+ttl := gWin.Add("Text", Format("x{} y{} w{} h{} +0x200", wx(44), sx(4), wx(120), sx(22)), "点钞计算器")
 CtlColor(ttl.Hwnd, BGR(C_INK), BGR(C_BG))
-gWin.SetFont("s" sf(8*s) " bold", FONT_UI)
-gBtnScale1 := AddDraw("seg", wx(184), sx(8), wx(36), sx(16), sx(5), "1×", -1, -1, 1)
-gBtnScale2 := AddDraw("seg", wx(222), sx(8), wx(36), sx(16), sx(5), "1.5×", -1, -1, 1.5)
-gScaleTrack := AddDraw("band", wx(182), sx(6), wx(78), sx(20), sx(6), "", C_SEG, C_SEG)
-gBtnScale1.OnEvent("Click", (*) => SetScale(1))
-gBtnScale2.OnEvent("Click", (*) => SetScale(1.5))
-RegHover(gBtnScale1.Hwnd, BGR(C_SUB), BGR(C_BG))
-RegHover(gBtnScale2.Hwnd, BGR(C_SUB), BGR(C_BG))
-gBtnRate := AddDraw("btn2", wx(264), sx(7), wx(38), sx(18), sx(5), "语速")
+gWin.SetFont("s" sf(9*s) " c" Hx(C_SUB), FONT_CN)
+gBtnRate := AddDraw("btn2", wx(288), sx(5), wx(76), sx(20), sx(6), "语速 " gRatePct "%", -1, -1, 9)
 gBtnRate.OnEvent("Click", (*) => OpenRateWin())
 RegHover(gBtnRate.Hwnd, BGR(C_SUB), BGR(C_BG))
 gWin.SetFont("s" sf(9*s), FONT_UI)
-gBtnMin := AddDraw("sys", wx(402), sx(7), wx(22), sx(18), sx(5), "—", -1, -1, 0)
+gBtnMin := AddDraw("sys", wx(386), sx(4), wx(26), sx(22), sx(6), "—", -1, -1, 0)
 gBtnMin.OnEvent("Click", (*) => ForceHide())
 RegHover(gBtnMin.Hwnd, BGR(C_SUB), BGR(C_BG))
-gBtnMax := AddDraw("sys", wx(426), sx(7), wx(22), sx(18), sx(5), "□", -1, -1, 2)
+gBtnMax := AddDraw("sys", wx(416), sx(4), wx(26), sx(22), sx(6), "□", -1, -1, 2)
 gBtnMax.OnEvent("Click", (*) => ToggleMax())
 RegHover(gBtnMax.Hwnd, BGR(C_SUB), BGR(C_BG))
-gBtnClose := AddDraw("sys", wx(450), sx(7), wx(22), sx(18), sx(5), "×", -1, -1, 1)
+gBtnClose := AddDraw("sys", wx(446), sx(4), wx(26), sx(22), sx(6), "×", -1, -1, 1)
 gBtnClose.OnEvent("Click", (*) => ExitApp())
 RegHover(gBtnClose.Hwnd, BGR(C_SUB), BGR(C_BG))
-gSepTop := gWin.Add("Text", Format("x0 y{} w{} h1", sx(33), wx(DUAL_W)), "")
+gSepTop := gWin.Add("Text", Format("x0 y{} w{} h1", sx(30), wx(DUAL_W)), "")
 CtlColor(gSepTop.Hwnd, BGR(C_LINE), BGR(C_LINE))
-gWin.SetFont("s" sf(10*s) " bold", FONT_UI)
-gTtlCount := gWin.Add("Text", Format("x{} y{} w{} h{}", wx(14), sx(35), wx(80), sx(17)), "点钞")
+gWin.SetFont("s" sf(11*s) " bold c" Hx(C_INK), FONT_CN)
+gTtlCount := gWin.Add("Text", Format("x{} y{} w{} h{} +0x200", wx(20), sx(36), wx(44), sx(22)), "点钞")
 gTtlCount.OnEvent("Click", (*) => ActivatePane("count"))
-gWin.SetFont("s" sf(10*s) " bold", FONT_UI)
-gTtlLedger := gWin.Add("Text", Format("x{} y{} w{} h{}", wx(240), sx(35), wx(80), sx(17)), "累加")
+gWin.SetFont("s" sf(11*s) " bold c" Hx(C_INK), FONT_CN)
+gTtlLedger := gWin.Add("Text", Format("x{} y{} w{} h{} +0x200", wx(224), sx(36), wx(44), sx(22)), "累加")
 gTtlLedger.OnEvent("Click", (*) => ActivatePane("ledger"))
-gBarCount := gWin.Add("Text", Format("x{} y{} w{} h2", wx(20), sx(55), wx(188)), "")
-gBarLedger := gWin.Add("Text", Format("x{} y{} w{} h2", wx(228), sx(55), wx(236)), "")
-gSepTabs := gWin.Add("Text", Format("x0 y{} w{} h1", sx(57), wx(DUAL_W)), "")
-CtlColor(gSepTabs.Hwnd, BGR(C_LINE), BGR(C_LINE))
-gWin.SetFont("s" sf(9*s) " c" Hx(C_SUB), FONT_UI)
-hd1 := gWin.Add("Text", Format("x{} y{} w{} Right", wx(30), sx(64), wx(40)), "面额")
-hd2 := gWin.Add("Text", Format("x{} y{} w{} Right", wx(76), sx(64), wx(44)), "数量")
-hd3 := gWin.Add("Text", Format("x{} y{} w{} Right", wx(124), sx(64), wx(72)), "金额")
+gBarCount := gWin.Add("Text", Format("x{} y{} w{} h2", wx(28), sx(58), wx(176)), "")
+gBarLedger := gWin.Add("Text", Format("x{} y{} w{} h2", wx(232), sx(58), wx(224)), "")
+gWin.SetFont("s" sf(9*s) " c" Hx(C_CAP), FONT_CN)
+hd1 := gWin.Add("Text", Format("x{} y{} w{} h{} +0x200", wx(44), sx(66), wx(40), sx(16)), "面额")
+hd2 := gWin.Add("Text", Format("x{} y{} w{} h{} Right +0x200", wx(92), sx(66), wx(44), sx(16)), "数量")
+hd3 := gWin.Add("Text", Format("x{} y{} w{} h{} Right +0x200", wx(140), sx(66), wx(60), sx(16)), "金额")
 gHd1 := hd1, gHd2 := hd2, gHd3 := hd3
-CtlColor(hd1.Hwnd, BGR(C_HDRDIM), BGR(C_CARD))
-CtlColor(hd2.Hwnd, BGR(C_HDRDIM), BGR(C_CARD))
-CtlColor(hd3.Hwnd, BGR(C_HDRDIM), BGR(C_CARD))
+CtlColor(hd1.Hwnd, BGR(C_CAP), BGR(C_CARD))
+CtlColor(hd2.Hwnd, BGR(C_CAP), BGR(C_CARD))
+CtlColor(hd3.Hwnd, BGR(C_CAP), BGR(C_CARD))
 gCountPage.Push(hd1), gCountPage.Push(hd2), gCountPage.Push(hd3)
 denoms := [ {name:"100元", fen:10000, log:"100", color:0xC0392B}
 , {name:"50元",  fen:5000,  log:"50",  color:0x1E8449}
@@ -287,18 +279,18 @@ denoms := [ {name:"100元", fen:10000, log:"100", color:0xC0392B}
 , {name:"5角",   fen:50,    log:"0.5", color:0xB8860B}
 , {name:"2角",   fen:20,    log:"0.2", color:0x17A589}
 , {name:"1角",   fen:10,    log:"0.1", color:0x7F8C8D} ]
-rowTop := 82
+rowTop := 80
 rowH   := 42
 Loop denoms.Length {
 i := A_Index
 y := rowTop + (i - 1) * rowH
 d := denoms[i]
-dot := AddDraw("dot", wx(24), sx(y + 19), wx(5), sx(5), sx(3), "", d.color, d.color)
+dot := AddDraw("dot", wx(32), sx(y + 18), wx(6), sx(6), sx(3), "", d.color, d.color)
 gWin.SetFont("s" sf(10*s) " c" Hx(C_INK), FONT_SEMI)
-lbl := gWin.Add("Text", Format("x{} y{} w{} h{} Right +0x200", wx(30), sx(y + 6), wx(40), sx(24)), d.name)
+lbl := gWin.Add("Text", Format("x{} y{} w{} h{} Left +0x200", wx(44), sx(y + 8), wx(44), sx(26)), d.name)
 CtlColor(lbl.Hwnd, BGR(C_INK), BGR(C_CARD))
 gWin.SetFont("s" sf(10*s) " c" Hx(C_INK), FONT_NUM)
-edt := gWin.Add("Edit", Format("x{} y{} w{} h{} Right Number Limit4 -E0x200", wx(76), sx(y + 9), wx(44), sx(24)))
+edt := gWin.Add("Edit", Format("x{} y{} w{} h{} Right Number Limit4 -E0x200", wx(92), sx(y + 8), wx(44), sx(26)))
 edt.OnEvent("Change", OnEditChange)
 DisableIme(edt.Hwnd)
 gEditBg[edt.Hwnd] := BGR(C_CARD)
@@ -306,9 +298,9 @@ gEditBorder[edt.Hwnd] := BGR(C_CARD)
 gEditBgBase[edt.Hwnd] := BGR(C_CARD)
 Subclass(edt.Hwnd)
 gWin.SetFont("s" sf(10*s) " c" Hx(C_INK), FONT_NUM)
-sub := gWin.Add("Text", Format("x{} y{} w{} h{} Right +0x200", wx(124), sx(y + 6), wx(72), sx(24)), "0.00")
+sub := gWin.Add("Text", Format("x{} y{} w{} h{} Right +0x200", wx(140), sx(y + 8), wx(60), sx(26)), "0.00")
 CtlColor(sub.Hwnd, BGR(C_INK), BGR(C_CARD))
-row := { name: d.name, fen: d.fen, log: d.log, color: d.color, edit: edt, sub: sub, idx: A_Index, band: 0, dot: dot, lbl: lbl }
+row := { name: d.name, fen: d.fen, log: d.log, color: d.color, edit: edt, sub: sub, idx: A_Index, band: 0, bar: 0, wband: 0, dot: dot, lbl: lbl }
 gRows.Push(row)
 gRowByHwnd[edt.Hwnd] := row
 gCountPage.Push(dot), gCountPage.Push(lbl), gCountPage.Push(edt), gCountPage.Push(sub)
@@ -317,56 +309,62 @@ gWarnRow := row
 }
 Loop denoms.Length - 1 {
 ry := rowTop + A_Index * rowH
-rln := gWin.Add("Text", Format("x{} y{} w{} h1", wx(32), sx(ry), wx(164)), "")
+rln := gWin.Add("Text", Format("x{} y{} w{} h1", wx(32), sx(ry), wx(168)), "")
 CtlColor(rln.Hwnd, BGR(C_ROWLN), BGR(C_ROWLN))
 gCountPage.Push(rln)
 gRowLns.Push(rln)
 }
 for r in gRows {
-r.band := AddDraw("band", wx(24), sx(rowTop + (r.idx - 1) * rowH + 2), wx(172), sx(rowH - 6), sx(6), "", C_ROWACT, C_ROWACT)
+ry := rowTop + (r.idx - 1) * rowH
+; 2 角整行琥珀底（贴源头，不再用整块红条）
+r.wband := AddDraw("band", wx(24), sx(ry + 2), wx(180), sx(38), sx(7), "", C_WARNBG, C_WARNBG)
+r.wband.Visible := false
+gCountPage.Push(r.wband)
+r.band := AddDraw("band", wx(24), sx(ry + 4), wx(180), sx(34), sx(7), "", C_ROWACT, C_ROWACT)
 r.band.Visible := false
 gCountPage.Push(r.band)
+; 焦点行左缘 2px 主色竖条：不看整行也能定位
+r.bar := AddDraw("band", wx(24), sx(ry + 11), wx(2), sx(20), 0, "", C_ACC, C_ACC)
+r.bar.Visible := false
+gCountPage.Push(r.bar)
 }
-gWin.SetFont("s" sf(9*s) " c" Hx(C_SUB), FONT_UI)
-gHuoJiLbl := gWin.Add("Text", Format("x{} y{} w{}", wx(32), sx(473), wx(40)), "合计")
-CtlColor(gHuoJiLbl.Hwnd, BGR(C_HDRDIM), BGR(C_CARD))
-gWin.SetFont("s" sf(20*s) " bold c" Hx(C_INK), FONT_NUM)
-gTotalLbl := gWin.Add("Text", Format("x{} y{} w{} Right", wx(32), sx(476), wx(184)), "¥0.00")
+gWin.SetFont("s" sf(9*s) " c" Hx(C_CAP), FONT_CN)
+gHuoJiLbl := gWin.Add("Text", Format("x{} y{} w{} h{} +0x200", wx(32), sx(475), wx(90), sx(16)), "合计（元）")
+CtlColor(gHuoJiLbl.Hwnd, BGR(C_CAP), BGR(C_CARD))
+gWin.SetFont("s" sf(22*s) " bold c" Hx(C_INK), FONT_NUM)
+gTotalLbl := gWin.Add("Text", Format("x{} y{} w{} h{} Right", wx(32), sx(491), wx(168), sx(34)), "¥0.00")
 CtlColor(gTotalLbl.Hwnd, BGR(C_INK), BGR(C_CARD))
-gWin.SetFont("s" sf(10*s) " c" Hx(C_SUB), FONT_UI)
-gUpperLbl := gWin.Add("Text", Format("x{} y{} w{} Right", wx(32), sx(517), wx(184)), "零元整")
+gWin.SetFont("s" sf(9*s) " c" Hx(C_SUB), FONT_CN)
+gUpperLbl := gWin.Add("Text", Format("x{} y{} w{} h{} Right", wx(32), sx(527), wx(168), sx(16)), "零元整")
 CtlColor(gUpperLbl.Hwnd, BGR(C_SUB), BGR(C_CARD))
-gWin.SetFont("s" sf(9*s) " bold", FONT_UI)
-gWarn := AddDraw("warn", wx(32), sx(513), wx(184), sx(24), sx(6), "真的有2角吗？")
-gWarn.Visible := false
 gWin.SetFont("s" sf(9*s), FONT_UI)
-gBtnHist := AddDraw("btn2", wx(164), sx(35), wx(40), sx(19), sx(5), "历史")
+gBtnHist := AddDraw("btn2", wx(156), sx(36), wx(44), sx(22), sx(6), "历史", -1, -1, 9)
 gBtnHist.OnEvent("Click", (*) => HistToggle("count"))
 RegHover(gBtnHist.Hwnd, BGR(C_SUB), BGR(C_CARD))
 gWin.SetFont("s" sf(9*s), FONT_UI)
-gBtnReg := AddDraw("btn2h", wx(20), sx(556), wx(74), sx(34), sx(6), "Ins|加入累加", -1, -1, 10)
+gBtnReg := AddDraw("pri", wx(20), sx(560), wx(112), sx(34), sx(6), "加入累加", -1, -1, "Ins")
 gBtnReg.OnEvent("Click", (*) => RegisterEntry())
 RegHover(gBtnReg.Hwnd, BGR(C_SUB), BGR(C_CARD))
-gBtnClearCount := AddDraw("btn2h", wx(101), sx(556), wx(50), sx(34), sx(6), "Del×2|清空", -1, -1, 9)
+gBtnClearCount := AddDraw("btn2h", wx(136), sx(560), wx(36), sx(34), sx(6), "清空", -1, -1, 9)
 gBtnClearCount.OnEvent("Click", (*) => ClearAll())
 RegHover(gBtnClearCount.Hwnd, BGR(C_SUB), BGR(C_CARD))
-gBtnUndo := AddDraw("btn2h", wx(158), sx(556), wx(50), sx(34), sx(6), "Ctrl+Z|撤销", -1, -1, 9)
+gBtnUndo := AddDraw("btn2h", wx(176), sx(560), wx(36), sx(34), sx(6), "撤销", -1, -1, 9)
 gBtnUndo.OnEvent("Click", (*) => OnHotUndo())
 RegHover(gBtnUndo.Hwnd, BGR(C_SUB), BGR(C_CARD))
 gCountPage.Push(gHuoJiLbl), gCountPage.Push(gTotalLbl)
 gCountPage.Push(gUpperLbl), gCountPage.Push(gBtnClearCount)
 gCountPage.Push(gBtnReg), gCountPage.Push(gBtnUndo)
-gWin.SetFont("s" sf(9*s) " c" Hx(C_HDRDIM), FONT_UI)
-gLgd1 := gWin.Add("Text", Format("x{} y{} w{} Right", wx(240), sx(64), wx(102)), "一列")
-gLgd2 := gWin.Add("Text", Format("x{} y{} w{} Right", wx(350), sx(64), wx(102)), "二列")
-CtlColor(gLgd1.Hwnd, BGR(C_HDRDIM), BGR(C_CARD2))
-CtlColor(gLgd2.Hwnd, BGR(C_HDRDIM), BGR(C_CARD2))
+gWin.SetFont("s" sf(9*s) " c" Hx(C_CAP), FONT_CN)
+gLgd1 := gWin.Add("Text", Format("x{} y{} w{} h{} Right +0x200", wx(236), sx(66), wx(102), sx(18)), "一列")
+gLgd2 := gWin.Add("Text", Format("x{} y{} w{} h{} Right +0x200", wx(350), sx(66), wx(102), sx(18)), "二列")
+CtlColor(gLgd1.Hwnd, BGR(C_CAP), BGR(C_CARD2))
+CtlColor(gLgd2.Hwnd, BGR(C_CAP), BGR(C_CARD2))
 gLedgerPage.Push(gLgd1), gLedgerPage.Push(gLgd2)
 gWin.SetFont("s" sf(9*s) " c" Hx(C_INK), FONT_NUM)
 gridLines := []
 gGridLns := []
-for gy in [177, 272, 367] {
-gl := gWin.Add("Text", Format("x{} y{} w{} h1", wx(240), sx(gy), wx(212)), "")
+for gy in [175, 270, 365] {
+gl := gWin.Add("Text", Format("x{} y{} w{} h1", wx(236), sx(gy), wx(216)), "")
 CtlColor(gl.Hwnd, BGR(C_GRIDGROUP), BGR(C_GRIDGROUP))
 gLedgerPage.Push(gl)
 gridLines.Push(gl)
@@ -376,7 +374,7 @@ gCells1 := [], gCells2 := [], gCellByHwnd := Map()
 Loop GRID_ROWS {
 i := A_Index
 for col in [1, 2] {
-cx := col = 1 ? 32 : 142
+cx := col = 1 ? 28 : 142
 edt := gWin.Add("Edit", Format("x{} y{} w{} h{} Right Limit12 Hidden -E0x200", wx(PANE_DX+cx), sx(GRID_TOP), wx(102), sx(ROW_H)))
 edt.OnEvent("Change", OnCellChange)
 edt.OnEvent("LoseFocus", OnCellBlur)
@@ -401,68 +399,63 @@ if (i <= gCol2Text.Length)
 gCells2[i].Value := gCol2Text[i]
 }
 gSuspendCell := false
-sep4 := gWin.Add("Text", Format("x{} y{} w{} h1", wx(PANE_DX), sx(466), wx(BASE_W)), "")
-CtlColor(sep4.Hwnd, BGR(C_ROWLN), BGR(C_ROWLN))
-gSepMid := sep4
-gFbox1 := AddDraw("card", wx(30), sx(100), wx(12), sx(12), sx(5), "", C_FOCUSLN, C_FOCUSLN)
-gFbox1.Visible := false
-gFbox2 := AddDraw("card", wx(300), sx(120), wx(12), sx(12), sx(5), "", C_FOCUSLN, C_FOCUSLN)
-gFbox2.Visible := false
-gWin.SetFont("s" sf(8*s) " c" Hx(C_HDRDIM), FONT_UI)
-
 gWin.SetFont("s" sf(9*s) " c" Hx(C_INK), FONT_NUM)
-gSumLbl := gWin.Add("Text", Format("x{} y{} w{} Right", wx(288), sx(447), wx(54)), "0.00")
+gSumLbl := gWin.Add("Text", Format("x{} y{} w{} h{} Right +0x200", wx(288), sx(445), wx(48), sx(16)), "0.00")
 CtlColor(gSumLbl.Hwnd, BGR(C_INK), BGR(C_SUMSTRIP))
-gSum2Lbl := gWin.Add("Text", Format("x{} y{} w{} Right", wx(398), sx(447), wx(54)), "0.00")
+gSum2Lbl := gWin.Add("Text", Format("x{} y{} w{} h{} Right +0x200", wx(398), sx(445), wx(52), sx(16)), "0.00")
 CtlColor(gSum2Lbl.Hwnd, BGR(C_INK), BGR(C_SUMSTRIP))
-sumStrip := AddDraw("band", wx(240), sx(443), wx(212), sx(20), 0, "", C_SUMSTRIP, C_LINE2)
+sumStrip := AddDraw("band", wx(236), sx(441), wx(216), sx(20), 0, "", C_SUMSTRIP, C_LINESFT)
 gSumStrip := sumStrip
 gLedgerPage.Push(sumStrip)
-gWin.SetFont("s" sf(9*s) " c" Hx(C_HDRDIM), FONT_UI)
-lbDiff := gWin.Add("Text", Format("x{} y{} w{}", wx(240), sx(473), wx(40)), "差额")
-CtlColor(lbDiff.Hwnd, BGR(C_HDRDIM), BGR(C_CARD))
-gWin.SetFont("s" sf(20*s) " bold c" Hx(C_SUB), FONT_NUM)
-gDiffLbl := gWin.Add("Text", Format("x{} y{} w{} h{} Right", wx(240), sx(476), wx(212), sx(32)), "0.00")
+gWin.SetFont("s" sf(9*s) " c" Hx(C_CAP), FONT_CN)
+lbDiff := gWin.Add("Text", Format("x{} y{} w{} h{} +0x200", wx(240), sx(475), wx(150), sx(16)), "差额 · 一列−二列")
+CtlColor(lbDiff.Hwnd, BGR(C_CAP), BGR(C_CARD))
+gWin.SetFont("s" sf(22*s) " bold c" Hx(C_SUB), FONT_NUM)
+gDiffLbl := gWin.Add("Text", Format("x{} y{} w{} h{} Right", wx(240), sx(491), wx(212), sx(34)), "0.00")
 CtlColor(gDiffLbl.Hwnd, BGR(C_SUB), BGR(C_CARD))
-gWin.SetFont("s" sf(10*s) " c" Hx(C_SUB), FONT_UI)
-gDiffUpper := gWin.Add("Text", Format("x{} y{} w{} Right", wx(240), sx(517), wx(212)), "")
+gWin.SetFont("s" sf(9*s) " c" Hx(C_SUB), FONT_CN)
+gDiffUpper := gWin.Add("Text", Format("x{} y{} w{} h{} Right", wx(240), sx(527), wx(212), sx(16)), "")
 CtlColor(gDiffUpper.Hwnd, BGR(C_SUB), BGR(C_CARD))
 for c in [gResultDiv, gHuoJiLbl, gTotalLbl, gUpperLbl, lbDiff, gDiffLbl, gDiffUpper]
 gNoDim[c.Hwnd] := true
 gWin.SetFont("s" sf(9*s), FONT_UI)
-gBtnHist2 := AddDraw("btn2", wx(412), sx(35), wx(40), sx(19), sx(5), "历史")
+gBtnHist2 := AddDraw("btn2", wx(408), sx(36), wx(44), sx(22), sx(6), "历史", -1, -1, 9)
 gBtnHist2.OnEvent("Click", (*) => HistToggle("ledger"))
 RegHover(gBtnHist2.Hwnd, BGR(C_SUB), BGR(C_CARD2))
-gBtnClear := AddDraw("btn2h", wx(357), sx(556), wx(50), sx(34), sx(6), "Del×2|清空", -1, -1, 9)
+gBtnClear := AddDraw("btn2h", wx(336), sx(560), wx(56), sx(34), sx(6), "清空", -1, -1, 9)
 gBtnClear.OnEvent("Click", OnClearClick)
 RegHover(gBtnClear.Hwnd, BGR(C_SUB), BGR(C_CARD2))
-gBtnUndo2 := AddDraw("btn2h", wx(414), sx(556), wx(50), sx(34), sx(6), "Ctrl+Z|撤销", -1, -1, 9)
+gBtnUndo2 := AddDraw("btn2h", wx(400), sx(560), wx(56), sx(34), sx(6), "撤销", -1, -1, 9)
 gBtnUndo2.OnEvent("Click", (*) => OnHotUndo())
 RegHover(gBtnUndo2.Hwnd, BGR(C_SUB), BGR(C_CARD2))
-gLedgerPage.Push(sep4), gLedgerPage.Push(gSumLbl), gLedgerPage.Push(gSum2Lbl)
-
+gLedgerPage.Push(gSumLbl), gLedgerPage.Push(gSum2Lbl)
 gLedgerPage.Push(lbDiff), gLedgerPage.Push(gDiffLbl), gLedgerPage.Push(gDiffUpper)
 gLedgerPage.Push(gBtnClear), gLedgerPage.Push(gBtnUndo2)
-gWin.SetFont("s" sf(9*s) " bold c" Hx(C_SUB), FONT_UI)
-gHistBack := AddDraw("card", wx(20), sx(58), wx(444), sx(406), sx(10), "", C_CARD, C_LINE)
+; 状态行：590–622 的死白改成"不用演示"的主要载体（唯一新增控件）
+gWin.SetFont("s" sf(9*s) " c" Hx(C_SUB), FONT_CN)
+gStatusLbl := AddDraw("status", wx(20), sx(598), wx(432), sx(16), 0, "", -1, -1, "Enter 报数 · ↑↓ 换行")
+gNoDim[gStatusLbl.Hwnd] := true
+gWin.SetFont("s" sf(9*s) " bold c" Hx(C_SUB), FONT_CN)
+gHistBack := AddDraw("card", wx(20), sx(58), wx(444), sx(406), sx(8), "", C_CARD, C_LINE)
 gHistBack.Visible := false
-gHistLblDate := gWin.Add("Text", Format("x{} y{} w{} Hidden", wx(32), sx(64), wx(64)), "日期")
-CtlColor(gHistLblDate.Hwnd, BGR(C_SUB), BGR(C_CARD))
-gHistLblRec := gWin.Add("Text", Format("x{} y{} w{} Hidden", wx(104), sx(64), wx(348)), "记录")
-CtlColor(gHistLblRec.Hwnd, BGR(C_SUB), BGR(C_CARD))
+gWin.SetFont("s" sf(9*s) " bold c" Hx(C_CAP), FONT_CN)
+gHistLblDate := gWin.Add("Text", Format("x{} y{} w{} h{} Hidden +0x200", wx(32), sx(66), wx(64), sx(16)), "日期")
+CtlColor(gHistLblDate.Hwnd, BGR(C_CAP), BGR(C_CARD))
+gHistLblRec := gWin.Add("Text", Format("x{} y{} w{} h{} Hidden +0x200", wx(104), sx(66), wx(300), sx(16)), "记录")
+CtlColor(gHistLblRec.Hwnd, BGR(C_CAP), BGR(C_CARD))
 gWin.SetFont("s" sf(8*s) " c" Hx(C_INK), FONT_MONO)
-gHistDateLb := gWin.Add("ListBox", Format("x{} y{} w{} h{} Hidden -Border", wx(32), sx(82), wx(64), sx(340)))
-gHistRecLb := gWin.Add("ListBox", Format("x{} y{} w{} h{} Hidden -Border", wx(104), sx(82), wx(348), sx(340)))
+gHistDateLb := gWin.Add("ListBox", Format("x{} y{} w{} h{} Hidden -Border", wx(32), sx(86), wx(64), sx(418)))
+gHistRecLb := gWin.Add("ListBox", Format("x{} y{} w{} h{} Hidden -Border", wx(104), sx(86), wx(348), sx(418)))
 for lb in [gHistDateLb, gHistRecLb] {
-lst := DllCall("user32\GetWindowLongPtrW", "ptr", lb.Hwnd, "int", -16, "ptr")
-DllCall("user32\SetWindowLongPtrW", "ptr", lb.Hwnd, "int", -16, "ptr", (lst & ~0x00100002) | 0x0151)
+lstyle := GetLongPtr(lb.Hwnd, -16)
+SetLongPtr(lb.Hwnd, -16, (lstyle & ~0x00100002) | 0x0151)
 gDraw[lb.Hwnd] := { kind: "hlist" }
 }
 gHistDateLb.OnEvent("Change", (*) => HistDateChanged())
 gHistDateLb.OnEvent("DoubleClick", (*) => HistFocusRec())
 gHistRecLb.OnEvent("DoubleClick", (*) => HistEnter())
-gWin.SetFont("s" sf(8*s) " c" Hx(C_SUB), FONT_UI)
-gHistHint := gWin.Add("Text", Format("x{} y{} w{} h{} Hidden", wx(32), sx(428), wx(420), sx(34)), "")
+gWin.SetFont("s" sf(9*s) " c" Hx(C_SUB), FONT_CN)
+gHistHint := gWin.Add("Text", Format("x{} y{} w{} h{} Hidden +0x200", wx(32), sx(524), wx(420), sx(16)), "")
 CtlColor(gHistHint.Hwnd, BGR(C_SUB), BGR(C_CARD))
 RecalcLedger()
 wh := sx(H_LEDGER)
@@ -501,11 +494,10 @@ if (c.Type != "Edit")
 c.Opt("+0x04000000")
 }
 LayerCards()
-if (IsSet(gScaleTrack) && gScaleTrack) {
-DllCall("user32\SetWindowPos", "ptr", gScaleTrack.Hwnd, "ptr", 0, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0013)
-DllCall("user32\SetWindowPos", "ptr", gBtnScale1.Hwnd, "ptr", 0, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0013)
-DllCall("user32\SetWindowPos", "ptr", gBtnScale2.Hwnd, "ptr", 0, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0013)
-}
+; 区域顶线贴在卡片上沿，必须在卡片之后置顶，否则被卡面盖住
+for hb in [gBarCount, gBarLedger]
+if (hb)
+DllCall("user32\SetWindowPos", "ptr", hb.Hwnd, "ptr", 0, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0013)
 for gl in gridLines
 DllCall("user32\SetWindowPos", "ptr", gl.Hwnd, "ptr", 0, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0013)
 if (IsSet(sumStrip) && sumStrip) {
@@ -516,8 +508,11 @@ DllCall("user32\SetWindowPos", "ptr", c.Hwnd, "ptr", 0, "int", 0, "int", 0, "int
 LayoutGrid()
 ClassifyPanes()
 gShowPos := {x: px, y: py, w: ww, h: wh}
+; DWM 圆角属性 33 只有 Win11 22000+ 认，Win7/10 上不调用
+if (IsWin11()) {
 pref := 2
 DllCall("dwmapi\DwmSetWindowAttribute", "ptr", gWin.Hwnd, "int", 33, "int*", &pref, "int", 4)
+}
 if (!showNow)
 return
 ShowComplete(px, py, ww, wh)
@@ -527,7 +522,7 @@ global gWin
 pos := Format("x{} y{} w{} h{}", px, py, ww, wh)
 gWin.Show(pos " Hide")
 ApplyShape()
-UpdateWarn2Jiao()
+ApplyWarnRow()
 SetPaneIndicator()
 RestorePaneFocus()
 RedrawAll()
@@ -559,10 +554,6 @@ try {
 SetTimer(PollDock, 0)
 SetTimer(CatTick, 0)
 CloseRateWin()
-if (s = 1.5)
-Speak("一点五倍")
-else if (s = 1)
-Speak("一倍")
 vals := []
 for row in gRows
 vals.Push(row.edit.Value)
@@ -587,9 +578,8 @@ gRows[i].edit.Value := v
 Recalc()
 RecalcLedger()
 LayoutGrid()
-UpdateWarn2Jiao()
+ApplyWarnRow()
 ShowComplete(gShowPos.x, gShowPos.y, gShowPos.w, gShowPos.h)
-SaveConfig()
 SuppressDock()
 SetTimer(PollDock, 70)
 SetTimer(CatTick, gCatDelay.Length ? gCatDelay[1] : 500)
@@ -616,21 +606,22 @@ ResetGuiGlobals() {
 global gRows, gRowByHwnd, gCountPage, gLedgerPage, gHintCtls, gNoDim
 global gColorCtrls, gColorBrushes, gBrushFocus, gFocusEdit
 global gCells1, gCells2, gCellByHwnd, gSuspendCell
-global gWarn, gWarnRow
-global gDraw, gEditOrig, gEditBorder, gEditBg, gEditBgBase, gFbox1, gFbox2
+global gWarnRow
+global gDraw, gEditOrig, gEditBorder, gEditBg, gEditBgBase
 global gFrame, gCardTitle, gCardTabs, gCardCount, gCardResult
 global gCardLedger
 global gHistOpen, gHistConfirm, gHistDates, gHistLines, gHistCurLines, gHistVisRows
 global gHistDateLb, gHistRecLb, gHistHint, gHistLblDate, gHistLblRec, gBtnHist
 global gTotalLbl, gUpperLbl, gBtnClose, gBtnMin, gBtnMax, gSepTop, gTotalFitText
-global gBtnScale1, gBtnScale2, gBtnRate, gBtnReg, gBtnClearCount, gBtnClear, gHuoJiLbl, gBtnUndo, gBtnUndo2
-global gSumLbl, gSum2Lbl, gDiffLbl, gDiffUpper, gSepTabs
+global gBtnRate, gBtnReg, gBtnClearCount, gBtnClear, gHuoJiLbl, gBtnUndo, gBtnUndo2
+global gSumLbl, gSum2Lbl, gDiffLbl, gDiffUpper
 global gTtlCount, gTtlLedger, gBarCount, gBarLedger
-global gHd1, gHd2, gHd3, gRowLns, gGridLns, gSepMid, gSumStrip, gSumLab1, gSumLab2
-global gHoverMap, gHoverHwnd
+global gHd1, gHd2, gHd3, gRowLns, gGridLns, gSumStrip, gSumLab1, gSumLab2
+global gHoverMap, gHoverHwnd, gStatusLbl, gStatusMsg, gStatusKeys
+global gLgd1, gLgd2, gCtlSide, gHistPane, gBtnHist2, gHistBack
 gHd1 := 0, gHd2 := 0, gHd3 := 0
 gRowLns := [], gGridLns := []
-gSepMid := 0, gSumStrip := 0, gSumLab1 := 0, gSumLab2 := 0
+gSumStrip := 0, gSumLab1 := 0, gSumLab2 := 0
 gLgd1 := 0, gLgd2 := 0
 gRows := []
 gRowByHwnd := Map()
@@ -644,24 +635,23 @@ gBrushFocus := Map()
 gFocusEdit := 0
 gCells1 := [], gCells2 := [], gCellByHwnd := Map()
 gSuspendCell := false
-gWarn := 0, gWarnRow := 0
+gWarnRow := 0
 gDraw := Map(), gEditOrig := Map(), gEditBorder := Map(), gEditBg := Map(), gEditBgBase := Map()
 gFrame := 0, gCardTitle := 0, gCardTabs := 0, gCardCount := 0, gCardResult := 0
 gCardLedger := 0
 gHistOpen := false, gHistConfirm := false
 gHistPane := "count"
 gCtlSide := Map()
-gFbox1 := 0, gFbox2 := 0
-gHistDates := [], gHistLines := [], gHistCurLines := [], gHistVisRows := 13
+gHistDates := [], gHistLines := [], gHistCurLines := [], gHistVisRows := 24
 gHistDateLb := 0, gHistRecLb := 0, gHistHint := 0, gHistLblDate := 0, gHistLblRec := 0, gBtnHist := 0, gHistBack := 0
 gBtnHist2 := 0
 gTotalLbl := 0, gUpperLbl := 0, gBtnClose := 0, gBtnMin := 0, gBtnMax := 0, gSepTop := 0
 gTotalFitText := ""
-gBtnScale1 := 0, gBtnScale2 := 0, gBtnRate := 0
+gBtnRate := 0
 gBtnReg := 0, gBtnClearCount := 0, gBtnClear := 0, gHuoJiLbl := 0
 gBtnUndo := 0, gBtnUndo2 := 0
 gSumLbl := 0, gSum2Lbl := 0, gDiffLbl := 0, gDiffUpper := 0
-gSepTabs := 0
+gStatusLbl := 0, gStatusMsg := "", gStatusKeys := ""
 gTtlCount := 0, gTtlLedger := 0, gBarCount := 0, gBarLedger := 0
 gHoverMap := Map(), gHoverHwnd := 0
 SetTimer(DoPendingDel, 0)
@@ -676,13 +666,6 @@ NumPut("uint", 40, mi, 0)
 if (!hmon || !DllCall("user32\GetMonitorInfoW", "ptr", hmon, "ptr", mi))
 return { l: 0, t: 0, r: A_ScreenWidth, b: A_ScreenHeight }
 return { l: NumGet(mi, 20, "int"), t: NumGet(mi, 24, "int"), r: NumGet(mi, 28, "int"), b: NumGet(mi, 32, "int") }
-}
-SetScale(v) {
-global gMaxed, gRebuilding
-if (gRebuilding)
-return
-gMaxed := false
-SetTimer(() => ScaleTo(v), -1)
 }
 ApplyMax() {
 global gWin, gView, gRebuilding
@@ -707,17 +690,16 @@ py := wa.t + (availH - wh) // 2
 ScaleTo(sk, true, { x: px, y: py, w: ww, h: wh })
 }
 ToggleMax() {
-global gWin, gScale, gMaxed, gMaxPrevScale, gMaxPrevPos, gRebuilding
+global gWin, gMaxed, gMaxPrevPos, gRebuilding
 if (gRebuilding)
 return
 if (!IsSet(gWin) || !gWin)
 return
 if (gMaxed) {
 gMaxed := false
-SetTimer(() => ScaleTo(gMaxPrevScale, true, gMaxPrevPos), -1)
+SetTimer(() => ScaleTo(1, true, gMaxPrevPos), -1)
 return
 }
-gMaxPrevScale := gScale
 try WinGetPos(&ox, &oy, &ow, &oh, "ahk_id " gWin.Hwnd)
 catch
 ox := 0, oy := 0, ow := 0, oh := 0
@@ -786,23 +768,17 @@ global gView
 return (gView = "count") ? C_CARD : C_PANEOFF
 }
 TintPaneLabels(act) {
-global gRows, gHd1, gHd2, gHd3, gRowLns, gGridLns, gSepMid, gSumStrip, gSumLab1, gSumLab2
+global gRows, gHd1, gHd2, gHd3, gRowLns, gGridLns, gSumStrip, gSumLab1, gSumLab2
 global gSumLbl, gSum2Lbl, gFocusEdit, gDraw
 cbase := act ? C_CARD : C_PANEOFF
 lline := act ? C_ROWLN : C_INACTLN
 for h in [gHd1, gHd2, gHd3]
 if (h)
-SetStaticColor(h.Hwnd, BGR(C_HDRDIM), BGR(cbase))
-for r in gRows {
-foc := act && IsSet(gFocusEdit) && gFocusEdit && (r.edit.Hwnd = gFocusEdit)
-SetStaticColor(r.lbl.Hwnd, BGR(C_INK), BGR(foc ? C_ROWACT : cbase))
-SetStaticColor(r.sub.Hwnd, BGR(C_INK), BGR(foc ? C_ROWACT : cbase))
-}
+SetStaticColor(h.Hwnd, BGR(C_CAP), BGR(cbase))
+for r in gRows
+RowPaint(r)
 for l in gRowLns
 SetStaticColor(l.Hwnd, BGR(lline), BGR(lline))
-ll2 := act ? C_INACTLN : C_ROWLN
-if (gSepMid)
-SetStaticColor(gSepMid.Hwnd, BGR(ll2), BGR(ll2))
 for l in gGridLns
 SetStaticColor(l.Hwnd, BGR(act ? C_INACTLN : C_GRIDGROUP), BGR(act ? C_INACTLN : C_GRIDGROUP))
 sbg := act ? C_PANEOFF : C_SUMSTRIP
@@ -823,8 +799,8 @@ return
 act := (gView = "count")
 SetStaticColor(gTtlCount.Hwnd, BGR(act ? C_INK : C_MUT), BGR(C_BG))
 SetStaticColor(gTtlLedger.Hwnd, BGR(act ? C_MUT : C_INK), BGR(C_BG))
-SetStaticColor(gBarCount.Hwnd, BGR(act ? C_ACC : C_BG), BGR(act ? C_ACC : C_BG))
-SetStaticColor(gBarLedger.Hwnd, BGR(act ? C_BG : C_ACC), BGR(act ? C_BG : C_ACC))
+SetStaticColor(gBarCount.Hwnd, BGR(act ? C_ACC : C_LINE), BGR(act ? C_ACC : C_LINE))
+SetStaticColor(gBarLedger.Hwnd, BGR(act ? C_LINE : C_ACC), BGR(act ? C_LINE : C_ACC))
 Invalidate(gTtlCount.Hwnd)
 Invalidate(gTtlLedger.Hwnd)
 if (IsSet(gCardCount) && gCardCount && gDraw.Has(gCardCount.Hwnd)) {
@@ -840,8 +816,8 @@ Invalidate(gCardLedger.Hwnd)
 cbase := BGR(act ? C_CARD : C_PANEOFF)
 lbase := BGR(act ? C_PANEOFF : C_CARD)
 if (IsSet(gLgd1) && gLgd1) {
-SetStaticColor(gLgd1.Hwnd, BGR(C_HDRDIM), lbase)
-SetStaticColor(gLgd2.Hwnd, BGR(C_HDRDIM), lbase)
+SetStaticColor(gLgd1.Hwnd, BGR(C_CAP), lbase)
+SetStaticColor(gLgd2.Hwnd, BGR(C_CAP), lbase)
 }
 if (IsSet(gRows)) {
 for r in gRows {
@@ -911,55 +887,64 @@ return false
 return gCtlSide[hwnd] != gView
 }
 MoveFocusBar(hwnd) {
-global gFbox1, gFbox2, gFocusEdit, gEditBg, gEditBgBase, gCellByHwnd, gRowByHwnd, gRows
-if (IsSet(gFbox1) && gFbox1)
-gFbox1.Visible := false
-if (IsSet(gFbox2) && gFbox2)
-gFbox2.Visible := false
-if (IsSet(gRows)) {
-for r in gRows {
-if (r.HasProp("band") && r.band)
-r.band.Visible := false
-}
-}
+global gFocusEdit, gEditBg, gEditBgBase, gRowByHwnd, gRows
 if (IsSet(gFocusEdit) && gFocusEdit && gEditBgBase.Has(gFocusEdit) && gEditBg.Has(gFocusEdit)) {
 gEditBg[gFocusEdit] := gEditBgBase[gFocusEdit]
 Invalidate(gFocusEdit)
 }
-if (IsSet(gFocusEdit) && gFocusEdit && gRowByHwnd.Has(gFocusEdit)) {
-pr := gRowByHwnd[gFocusEdit]
-SetStaticColor(pr.lbl.Hwnd, BGR(C_INK), BGR(RowBaseBg()))
-SetStaticColor(pr.sub.Hwnd, BGR(C_INK), BGR(RowBaseBg()))
+gFocusEdit := hwnd ? hwnd : 0
+if (gFocusEdit && gEditBgBase.Has(gFocusEdit)) {
+; L2：焦点格白底 + 2px 主色框（框由 PaintEditFrame 画）
+gEditBg[gFocusEdit] := BGR(C_CARD)
+Invalidate(gFocusEdit)
 }
-if (!hwnd) {
-gFocusEdit := 0
-return
+if (IsSet(gRows)) {
+for r in gRows
+RowPaint(r)
 }
-gFocusEdit := hwnd
-if (gEditBgBase.Has(hwnd)) {
-gEditBg[hwnd] := BGR(C_FOCUSBG)
-Invalidate(hwnd)
+if (gFocusEdit && gRowByHwnd.Has(gFocusEdit))
+BringRowTop(gRowByHwnd[gFocusEdit])
+ClearStatusMsg()
+UpdateStatus()
 }
-if (gRowByHwnd.Has(hwnd) && gRowByHwnd[hwnd].HasProp("band") && gRowByHwnd[hwnd].band) {
-r := gRowByHwnd[hwnd]
-r.band.Visible := true
+RowPaint(r) {
+global gFocusEdit, gView, gWarnRow
 act := (gView = "count")
-SetStaticColor(r.lbl.Hwnd, BGR(C_INK), BGR(act ? C_ROWACT : C_PANEOFF))
-SetStaticColor(r.sub.Hwnd, BGR(C_INK), BGR(act ? C_ROWACT : C_PANEOFF))
-DllCall("user32\SetWindowPos", "ptr", r.band.Hwnd, "ptr", 0, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0013)
-for c in [r.dot, r.lbl, r.edit, r.sub]
-DllCall("user32\SetWindowPos", "ptr", c.Hwnd, "ptr", 0, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0013)
+foc := act && IsSet(gFocusEdit) && gFocusEdit && (r.edit.Hwnd = gFocusEdit)
+warnOn := IsSet(gWarnRow) && gWarnRow && (r.idx = gWarnRow.idx) && WarnRowActive()
+empty := (Trim(r.edit.Value) = "" || Integer(r.edit.Value) = 0)
+fg := warnOn ? C_WARN : C_INK
+subFg := warnOn ? C_WARN : (empty ? 0xB9BFC6 : C_INK)
+bg := (foc && !warnOn) ? C_ROWACT : RowBaseBg()
+key := fg "|" subFg "|" bg
+if (!r.HasProp("paintKey") || r.paintKey != key) {
+r.paintKey := key
+SetStaticColor(r.lbl.Hwnd, BGR(fg), BGR(bg))
+SetStaticColor(r.sub.Hwnd, BGR(subFg), BGR(bg))
 }
-try
-ControlGetPos(&fx, &fy, &fw, &fh, hwnd)
-catch
-return
-box := gCellByHwnd.Has(hwnd) ? gFbox2 : gFbox1
-if (!box)
-return
-box.Move(fx - sx(2), fy - sx(2), fw + sx(4), fh + sx(4))
-box.Visible := true
-DllCall("user32\SetWindowPos", "ptr", box.Hwnd, "ptr", hwnd, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0013)
+showBand := foc && !warnOn
+changed := false
+if (r.HasProp("band") && r.band && r.band.Visible != showBand) {
+r.band.Visible := showBand
+changed := true
+}
+if (r.HasProp("bar") && r.bar && r.bar.Visible != showBand) {
+r.bar.Visible := showBand
+changed := true
+}
+if (r.HasProp("wband") && r.wband && r.wband.Visible != warnOn) {
+r.wband.Visible := warnOn
+changed := true
+}
+; 底纹控件创建在行控件之后，默认压在文字上；显隐变化后必须重排一次
+if (changed)
+BringRowTop(r)
+}
+; 把一行的绘制层按"底纹 → 色点 → 文字 → 输入框"重新排到最上，避免底纹盖住内容
+BringRowTop(r) {
+for c in [r.HasProp("wband") ? r.wband : 0, r.HasProp("band") ? r.band : 0, r.HasProp("bar") ? r.bar : 0, r.dot, r.lbl, r.edit, r.sub]
+if (c)
+DllCall("user32\SetWindowPos", "ptr", c.Hwnd, "ptr", 0, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x0013)
 }
 
 SetActivePane(v) {
@@ -981,17 +966,17 @@ for row in gRows {
 v := row.edit.Value = "" ? 0 : Integer(row.edit.Value)
 amt := v * row.fen
 row.sub.Text := MoneyStr(amt)
-SetStaticColor(row.sub.Hwnd, BGR(C_INK), BGR((gView = "count" && row.edit.Hwnd = gFocusEdit) ? C_ROWACT : RowBaseBg()))
+RowPaint(row)
 total += amt
 }
 gTotalFen := total
 txt := "¥" MoneyStr(total)
 gTotalLbl.Text := txt
 if (txt != gTotalFitText) {
-pt := 20
+pt := 22
 gTotalLbl.SetFont("s" sf(pt * gScale) " bold", FONT_NUM)
 tw := MeasureCtlText(gTotalLbl, txt)
-avail := wx(184)
+avail := wx(168)
 if (tw > avail) {
 pt := Max(14, Floor(pt * avail * 10 / tw) / 10)
 gTotalLbl.SetFont("s" sf(pt * gScale) " bold", FONT_NUM)
@@ -1006,9 +991,10 @@ gTotalFitText := txt
 up := AmountUpper(total)
 if (up != gUpperLbl.Text) {
 gUpperLbl.Text := up
-FitStaticFont(gUpperLbl, up, 10, 6.5)
+FitStaticFont(gUpperLbl, up, 9, 6.5)
 }
-UpdateWarn2Jiao()
+ApplyWarnRow()
+UpdateStatus()
 }
 FitStaticFont(ctrl, txt, pt0, minPt, pad := 12) {
 global gScale
@@ -1023,14 +1009,91 @@ pt -= 0.5
 ctrl.SetFont("s" sf(pt * gScale), FONT_UI)
 }
 }
-UpdateWarn2Jiao() {
-global gWarn, gWarnRow, gUpperLbl
-if (!gWarn || !gWarnRow)
-return
+WarnRowActive() {
+global gWarnRow
+if (!IsSet(gWarnRow) || !gWarnRow)
+return false
 v := gWarnRow.edit.Value
-on := (v != "" && Integer(v) != 0)
-gWarn.Visible := on
-gUpperLbl.Visible := !on
+return (v != "" && Integer(v) != 0)
+}
+ApplyWarnRow() {
+global gWarnRow
+if (!IsSet(gWarnRow) || !gWarnRow)
+return
+; 显隐与层序统一交给 RowPaint（底纹创建在行控件之后，必须重排）
+RowPaint(gWarnRow)
+}
+; ── 状态行（L3/L4/L5）：所有"没反应"的分支都写到这里，零弹窗 ──────────
+RenderStatus(left, keys) {
+global gStatusLbl, gDraw
+if (!IsSet(gStatusLbl) || !gStatusLbl || !IsSet(gDraw) || !gDraw.Has(gStatusLbl.Hwnd))
+return
+sp := gDraw[gStatusLbl.Hwnd]
+if (sp.txt = left && sp.tag = keys)
+return
+sp.txt := left, sp.tag := keys
+Invalidate(gStatusLbl.Hwnd)
+}
+SetStatusMsg(msg, keys) {
+global gStatusMsg, gStatusKeys
+gStatusMsg := msg, gStatusKeys := keys
+RenderStatus(msg, keys)
+}
+ClearStatusMsg() {
+global gStatusMsg, gStatusKeys
+gStatusMsg := "", gStatusKeys := ""
+}
+CountEmpty() {
+global gRows
+for r in gRows
+if (Trim(r.edit.Value) != "")
+return false
+return true
+}
+LedgerEmpty() {
+global gCol1Text, gCol2Text
+for t in gCol1Text
+if (Trim(t) != "")
+return false
+for t in gCol2Text
+if (Trim(t) != "")
+return false
+return true
+}
+UpdateStatus() {
+global gStatusMsg, gHistOpen, gHistPane, gView, gGuided, gTotalFen
+global gCol1Text, gCol2Text
+if (gStatusMsg != "")
+return
+if (gHistOpen) {
+RenderStatus("历史 · " (gHistPane = "ledger" ? "累加" : "点钞") "（只读）", "Enter 回填 · Esc 关闭")
+return
+}
+if (gView = "count") {
+if (gGuided && CountEmpty()) {
+RenderStatus("输入张数 → Enter 报数 → Ins 加入累加", "Enter 报数")
+return
+}
+if (WarnRowActive()) {
+RenderStatus("2 角有数 · 请核对", "Ins 入账 · Ctrl+Z 撤销")
+return
+}
+if (CountEmpty()) {
+RenderStatus("从第一行开始输入张数", "Enter 报数 · ↑↓ 换行")
+return
+}
+RenderStatus("合计 ¥" MoneyStr(gTotalFen) " · 按 Ins 加入累加", "Ins 入账 · Ctrl+Z 撤销")
+return
+}
+if (LedgerEmpty()) {
+RenderStatus("输入金额，Enter 下一行", "←→ 换列 · Enter 下一格")
+return
+}
+d := ColSum(gCol1Text) - ColSum(gCol2Text)
+if (d = 0)
+RenderStatus("差额 0.00 · 相符", "Ctrl+Z 撤销")
+else
+RenderStatus("差额 " (d > 0 ? "+" : "") MoneyStr(d) (d > 0 ? "（一列多）" : "（二列多）"), "Ctrl+Z 撤销")
 }
 FenToStr(fen) {
 neg := fen < 0
@@ -1132,12 +1195,12 @@ ZhaPath()    => A_ScriptDir "\扎帐记录_双栏.txt"
 HistPath()   => A_ScriptDir "\点钞计算器历史.json"
 HistBakPath() => A_ScriptDir "\点钞计算器历史.bak.json"
 CfgPath()    => A_ScriptDir "\点钞配置_双栏.ini"
-ParseScale(v) {
-if (v = "1.5" || v = "2")
-return 1.5
-if (v = "1")
-return 1
-return 0
+InitGuided() {
+global gGuided
+; L5：首启写 GUIDED=1，之后换常规文案；不弹窗、不遮罩
+gGuided := (IniRead(CfgPath(), "cfg", "GUIDED", "0") = "0")
+if (gGuided)
+try IniWrite("1", CfgPath(), "cfg", "GUIDED")
 }
 LoadLedger() {
 global gCol1Text, gCol2Text, gLogLines, gZhaLines, gScale
@@ -1181,26 +1244,10 @@ m2 := MergeOverflow(gCol2Text)
 if (m1 != "" || m2 != "")
 MergeOverflowNote(m1, m2)
 NormalizeCells()
-cfgFile := CfgPath()
+; 只保留 1× 与最大化两种态，旧的 S= 缩放配置不再读写；老配置文件直接清掉
 oldCfg := A_ScriptDir "\点钞配置.txt"
-if FileExist(cfgFile) {
-ps := ParseScale(IniRead(cfgFile, "cfg", "S", "1"))
-if (ps)
-gScale := ps
-} else if FileExist(oldCfg) {
-f := FileOpen(oldCfg, "r", "UTF-8")
-while !f.AtEOF {
-ln := Trim(f.ReadLine(), " `t`r`n")
-if SubStr(ln, 1, 2) = "S=" {
-v := ParseScale(LTrim(SubStr(ln, 3), " `t"))
-if (v)
-gScale := v
-}
-}
-f.Close()
+if !FileExist(CfgPath()) && FileExist(oldCfg)
 try FileDelete(oldCfg)
-SaveConfig()
-}
 }
 MigrateLegacyFiles() {
 global gCol1Text, gCol2Text, gLogLines, gZhaLines
@@ -1446,11 +1493,6 @@ i += 1
 }
 }
 
-SaveConfig() {
-global gScale, gMaxed, gMaxPrevScale
-s := gMaxed ? gMaxPrevScale : gScale
-IniWrite((s = 1.5) ? "1.5" : "1", CfgPath(), "cfg", "S")
-}
 AppendCountLog(line) {
 global gLogLines
 gLogLines.Push(line)
@@ -1518,7 +1560,7 @@ d := s1 - s2
 dtx := (d > 0 ? "+" : "") MoneyStr(d)
 gDiffLbl.Text := dtx
 if (dtx != gDiffFitText) {
-pt := 20
+pt := 22
 gDiffLbl.SetFont("s" sf(pt * gScale) " bold", FONT_NUM)
 tw := MeasureCtlText(gDiffLbl, dtx)
 avail := wx(212)
@@ -1528,17 +1570,22 @@ gDiffLbl.SetFont("s" sf(pt * gScale) " bold", FONT_NUM)
 }
 gDiffFitText := dtx
 }
-SetStaticColor(gDiffLbl.Hwnd, d != 0 ? BGR(C_DIFFWARN) : BGR(C_SUB), BGR(C_CARD))
+; 差额用颜色表达：0 = ok 绿（相符），非 0 = 琥珀；红只留给真错误
+SetStaticColor(gDiffLbl.Hwnd, d != 0 ? BGR(C_WARN) : BGR(C_OK), BGR(C_CARD))
 dtxt := AmountUpper(Abs(d))
 if (dtxt != gDiffUpper.Text) {
 gDiffUpper.Text := dtxt
-FitStaticFont(gDiffUpper, dtxt, 10, 6.5)
+FitStaticFont(gDiffUpper, dtxt, 9, 6.5)
 }
+UpdateStatus()
 }
 RegisterEntry() {
 global gTotalFen, gCol1Text, gCells1, gSuspendCell, gUndo
-if (gTotalFen <= 0)
+if (gTotalFen <= 0) {
+; 静默 return 是"没反应"的头号来源：改为就地状态行
+SetStatusMsg("还没有张数", "Enter 报数 · ↑↓ 换行")
 return
+}
 inserted := false, slot := 0
 Loop GRID_ROWS {
 i := A_Index
@@ -1554,8 +1601,10 @@ inserted := true
 break
 }
 }
-if (!inserted)
+if (!inserted) {
+SetStatusMsg("累加已满 19 行", "清空后可继续")
 return
+}
 countVals := CountValues()
 Speak("已加入累加")
 SaveLedger()
@@ -1563,6 +1612,7 @@ RecalcLedger()
 logLine := ClearAll(false, false)
 PushUndo({t:"reg", vals:countVals, row:slot, log:logLine})
 ActivatePane("ledger", true)
+SetStatusMsg("已加入第 " slot " 行 · 可继续输入", "PgUp/PgDn 切区")
 }
 OnCellBlur(ctrl, info := 0) {
 global gCellByHwnd, gCol1Text, gCol2Text, gSuspendCell
@@ -1596,6 +1646,7 @@ if (cell.col = 1)
 gCol1Text[cell.row] := ctrl.Value
 else
 gCol2Text[cell.row] := ctrl.Value
+ClearStatusMsg()
 RecalcLedger()
 SaveLedger()
 }
@@ -1648,6 +1699,8 @@ if (nr >= 1 && nr <= GRID_ROWS) {
 tgt := cell.col = 1 ? gCells1[nr] : gCells2[nr]
 tgt.Focus()
 SelectAll(tgt.Hwnd)
+} else {
+SetStatusMsg(dr > 0 ? "已到底部" : "已到顶部", "←→ 换列")
 }
 SpeakNum(val)
 }
@@ -1660,7 +1713,7 @@ rh := sx(ROW_H), cw := wx(102), dx := wx(PANE_DX)
 Loop GRID_ROWS {
 i := A_Index
 y := top + (i - 1) * rh
-gCells1[i].Move(dx + wx(32), y, cw, rh)
+gCells1[i].Move(dx + wx(28), y, cw, rh)
 gCells1[i].Visible := true
 gCells2[i].Move(dx + wx(142), y, cw, rh)
 gCells2[i].Visible := true
@@ -2087,6 +2140,17 @@ return
 }
 ActivatePane(gView = "count" ? "ledger" : "count")
 }
+SetHistBtnState(on, pane) {
+global gBtnHist, gBtnHist2, gDraw
+for pair in [[gBtnHist, "count"], [gBtnHist2, "ledger"]] {
+b := pair[1]
+if (!IsSet(b) || !b || !IsSet(gDraw) || !gDraw.Has(b.Hwnd))
+continue
+sp := gDraw[b.Hwnd]
+sp.on := on && (pane = pair[2])
+Invalidate(b.Hwnd)
+}
+}
 HistToggle(pane := "") {
 global gHistOpen, gView, gHistPane
 if (pane = "")
@@ -2110,10 +2174,11 @@ pane := gView
 global gHistOpen, gHistConfirm, gView, gCountPage, gLedgerPage, gDraw, gHistVisRows, gHistPane
 gHistPane := pane
 SetActivePane(pane)
-global gHistDateLb, gHistRecLb, gHistHint, gHistLblDate, gHistLblRec, gHistBack, gWarn, gCells1, gCells2
+global gHistDateLb, gHistRecLb, gHistHint, gHistLblDate, gHistLblRec, gHistBack, gCells1, gCells2
 global gHuoJiLbl, gTotalLbl, gUpperLbl
-global gBtnRate, gFbox1, gFbox2, gFocusEdit, gEditBg, gEditBgBase
+global gBtnRate, gFocusEdit, gEditBg, gEditBgBase
 gHistOpen := true, gHistConfirm := false
+SetHistBtnState(true, pane)
 for c in (gView = "count" ? gCountPage : gLedgerPage) {
 if (gDraw.Has(c.Hwnd) && gDraw[c.Hwnd].kind = "card")
 continue
@@ -2121,14 +2186,8 @@ if (IsSet(gTotalLbl) && gTotalLbl && (c.Hwnd = gTotalLbl.Hwnd || c.Hwnd = gUpper
 continue
 c.Visible := false
 }
-if (gWarn)
-gWarn.Visible := false
 if (IsSet(gBtnRate) && gBtnRate)
 gBtnRate.Visible := false
-if (IsSet(gFbox1) && gFbox1)
-gFbox1.Visible := false
-if (IsSet(gFbox2) && gFbox2)
-gFbox2.Visible := false
 if (IsSet(gFocusEdit) && gFocusEdit && gEditBgBase.Has(gFocusEdit) && gEditBg.Has(gFocusEdit)) {
 gEditBg[gFocusEdit] := gEditBgBase[gFocusEdit]
 Invalidate(gFocusEdit)
@@ -2137,15 +2196,16 @@ for c in gCells1
 c.Visible := false
 for c in gCells2
 c.Visible := false
-lh := sx(340)
-gHistVisRows := Integer(lh / sx(20))
-gHistBack.Move(wx(20), sx(58), wx(444), sx(406))
-gHistLblDate.Move(wx(32), sx(64), wx(64), sx(20))
-gHistLblRec.Move(wx(104), sx(64), wx(348), sx(20))
-gHistDateLb.Move(wx(32), sx(82), wx(64), lh)
-gHistRecLb.Move(wx(104), sx(82), wx(348), lh)
-gHistHint.Move(wx(32), sx(428), wx(420), sx(34))
-gHistHint.Text := ""
+lh := sx(418)
+gHistVisRows := Integer(lh / sx(17))
+; 遮罩铺到结果卡下沿 554，打开历史时不再露出当前合计
+gHistBack.Move(wx(20), sx(58), wx(444), sx(496))
+gHistLblDate.Move(wx(32), sx(66), wx(64), sx(16))
+gHistLblRec.Move(wx(104), sx(66), wx(300), sx(16))
+gHistDateLb.Move(wx(32), sx(86), wx(64), lh)
+gHistRecLb.Move(wx(104), sx(86), wx(348), lh)
+gHistHint.Move(wx(32), sx(524), wx(420), sx(16))
+gHistHint.Text := "↑↓ 选择 · Tab 换列 · Enter 回填 · Esc 关闭"
 SetStaticColor(gHistHint.Hwnd, BGR(C_SUB), BGR(C_CARD))
 for c in [gHistBack, gHistLblDate, gHistLblRec, gHistDateLb, gHistRecLb, gHistHint]
 c.Visible := true
@@ -2153,17 +2213,17 @@ for c in [gHistLblDate, gHistLblRec, gHistDateLb, gHistRecLb, gHistHint]
 DllCall("SetWindowPos", "Ptr", c.Hwnd, "Ptr", 0, "Int", 0, "Int", 0, "Int", 0, "Int", 0, "UInt", 0x0013)
 HistLoadDates()
 gHistDateLb.Focus()
-gFbox1.Visible := false
-gFbox2.Visible := false
 WinRedraw(gWin.Hwnd)
+SetStatusMsg("历史 · " (gHistPane = "ledger" ? "累加" : "点钞") "（只读）", "Enter 回填 · Esc 关闭")
 Speak("历史查询")
 }
 CloseHist() {
 global gHistOpen, gHistConfirm, gView, gCountPage, gLedgerPage, gHistPane, gWin
-global gHistDateLb, gHistRecLb, gHistHint, gHistLblDate, gHistLblRec, gRows
+global gHistDateLb, gHistRecLb, gHistHint, gHistLblDate, gHistLblRec, gRows, gHistBack
 global gBtnRate
 pane := (gHistPane = "ledger") ? "ledger" : "count"
 gHistOpen := false, gHistConfirm := false
+SetHistBtnState(false, "")
 for c in [gHistBack, gHistLblDate, gHistLblRec, gHistDateLb, gHistRecLb, gHistHint]
 c.Visible := false
 for c in (pane = "count" ? gCountPage : gLedgerPage)
@@ -2175,9 +2235,11 @@ SetPaneIndicator()
 if (IsSet(gBtnRate) && gBtnRate)
 gBtnRate.Visible := true
 LayoutGrid()
-UpdateWarn2Jiao()
+ApplyWarnRow()
 RestorePaneFocus()
 SetPaneIndicator()
+ClearStatusMsg()
+UpdateStatus()
 WinRedraw(gWin.Hwnd)
 }
 HistLoadDates() {
@@ -2327,7 +2389,8 @@ dirty := true
 if (dirty && !gHistConfirm) {
 gHistConfirm := true
 gHistHint.Text := "当前页有数据，再按回车确认覆盖回填"
-SetStaticColor(gHistHint.Hwnd, BGR(C_WARNFG), BGR(C_CARD))
+SetStaticColor(gHistHint.Hwnd, BGR(C_WARN), BGR(C_CARD))
+SetStatusMsg("当前页有数据 · 再按回车覆盖回填", "Enter 确认 · Esc 关闭")
 Speak("当前页已有数据按回车确认覆盖回填")
 return
 }
@@ -2732,6 +2795,7 @@ fixing := true
 ctrl.Value := newTxt
 fixing := false
 }
+ClearStatusMsg()
 Recalc()
 }
 BuildDockLogic() {
@@ -3151,7 +3215,7 @@ WinMove(wr - w - 12, wt + (wb - wt - h) // 2, , , "ahk_id " gWin.Hwnd)
 }
 }
 OnNcHitTest(wp, lp, msg, hwnd) {
-global gWin, gBtnClose, gBtnMin, gBtnMax, gBtnScale1, gBtnScale2, gSepTop, gRebuilding
+global gWin, gBtnClose, gBtnMin, gBtnMax, gSepTop, gRebuilding
 if (!IsSet(gRebuilding) || gRebuilding || !IsSet(gWin) || !gWin)
 return
 if (!IsSet(gBtnClose) || !gBtnClose)
@@ -3177,12 +3241,6 @@ gBtnMin.GetPos(&bx, &by, &bw, &bh)
 if (cx >= bx && cx <= bx + bw && cy >= by && cy <= by + bh)
 return 1
 gBtnMax.GetPos(&bx, &by, &bw, &bh)
-if (cx >= bx && cx <= bx + bw && cy >= by && cy <= by + bh)
-return 1
-gBtnScale1.GetPos(&bx, &by, &bw, &bh)
-if (cx >= bx && cx <= bx + bw && cy >= by && cy <= by + bh)
-return 1
-gBtnScale2.GetPos(&bx, &by, &bw, &bh)
 if (cx >= bx && cx <= bx + bw && cy >= by && cy <= by + bh)
 return 1
 gSepTop.GetPos(, &sepY)
@@ -3465,7 +3523,12 @@ return c
 }
 OnDrawItem(wp, lp, msg, hwnd) {
 global gDraw, gHoverHwnd, gView, gScale, gTitleImg, gMaxed
-hi := NumGet(lp, 24, "ptr")
+; P0-1：DRAWITEMSTRUCT 偏移必须按 A_PtrSize 算。32 位下 hwndItem 在 20、hDC 在 24、rcItem 在 28；
+; 旧代码按 64 位写死（24/32/40），32 位下 gDraw.Has(hi) 永不命中 → 卡片、按钮、色点全部不绘制。
+oW := A_PtrSize = 8 ? 24 : 20
+oD := oW + A_PtrSize
+oR := oD + A_PtrSize
+hi := NumGet(lp, oW, "ptr")
 if (!IsSet(gDraw) || !gDraw.Has(hi))
 return
 sp := gDraw[hi]
@@ -3474,25 +3537,32 @@ return
 if (sp.kind = "hlist") {
 iid := NumGet(lp, 8, "uint")
 sel := (NumGet(lp, 16, "uint") & 1) != 0
-hdc := NumGet(lp, 32, "ptr")
-x := NumGet(lp, 40, "int"), y := NumGet(lp, 44, "int")
-w := NumGet(lp, 48, "int") - x, h := NumGet(lp, 52, "int") - y
+hdc := NumGet(lp, oD, "ptr")
+x := NumGet(lp, oR, "int"), y := NumGet(lp, oR + 4, "int")
+w := NumGet(lp, oR + 8, "int") - x, h := NumGet(lp, oR + 12, "int") - y
 if (w <= 0 || h <= 0 || !hdc)
 return 1
 buf := Buffer(1024, 0)
 DllCall("user32\SendMessageW", "ptr", hi, "uint", 0x0189, "ptr", iid, "ptr", buf)
 txt := StrGet(buf, "UTF-16")
-sb := DllCall("gdi32\CreateSolidBrush", "uint", BGR(sel ? C_ACC : C_CARD), "ptr")
+; 选中行：浅主色底 + 左缘 2px 主色竖条（和焦点行同一套语言）
+sb := DllCall("gdi32\CreateSolidBrush", "uint", BGR(sel ? C_ACCWEAK : C_CARD), "ptr")
 sr := Buffer(16)
 NumPut("int", x, "int", y, "int", x + w, "int", y + h, sr)
 DllCall("user32\FillRect", "ptr", hdc, "ptr", sr, "ptr", sb)
 DllCall("gdi32\DeleteObject", "ptr", sb)
+if (sel) {
+ab := DllCall("gdi32\CreateSolidBrush", "uint", BGR(C_ACC), "ptr")
+NumPut("int", x, "int", y, "int", x + sx(2), "int", y + h, sr)
+DllCall("user32\FillRect", "ptr", hdc, "ptr", sr, "ptr", ab)
+DllCall("gdi32\DeleteObject", "ptr", ab)
+}
 hf := DllCall("user32\SendMessageW", "ptr", hi, "uint", 0x0031, "ptr", 0, "ptr", 0, "ptr")
 of := 0
 if (hf)
 of := DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", hf, "ptr")
 DllCall("gdi32\SetBkMode", "ptr", hdc, "int", 1)
-DllCall("gdi32\SetTextColor", "ptr", hdc, "uint", BGR(sel ? 0xFFFFFF : C_INK))
+DllCall("gdi32\SetTextColor", "ptr", hdc, "uint", BGR(sel ? C_ACC : C_INK))
 rc := Buffer(16)
 tsl := (StrLen(txt) > 20 && SubStr(txt, 5, 1) = "-" && SubStr(txt, 14, 1) = ":")
 if (tsl) {
@@ -3509,18 +3579,19 @@ if (of)
 DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", of, "ptr")
 return 1
 }
-hdc := NumGet(lp, 32, "ptr")
-x := NumGet(lp, 40, "int"), y := NumGet(lp, 44, "int")
-w := NumGet(lp, 48, "int") - x, h := NumGet(lp, 52, "int") - y
+hdc := NumGet(lp, oD, "ptr")
+x := NumGet(lp, oR, "int"), y := NumGet(lp, oR + 4, "int")
+w := NumGet(lp, oR + 8, "int") - x, h := NumGet(lp, oR + 12, "int") - y
 if (w <= 0 || h <= 0 || !hdc)
 return 1
 st := NumGet(lp, 16, "uint")
 hov := (gHoverHwnd = hi)
 prs := (st & 1) != 0
 k := sp.kind
+dim := IsDimCtl(hi)
 fg := C_INK, bg := C_CARD, ln := -1, dtxt := sp.txt
 if (k = "frame") {
-bg := C_BG, ln := C_FRAME
+bg := C_BG, ln := C_LINE
 } else if (k = "card" || k = "card2") {
 bg := sp.bg >= 0 ? sp.bg : (k = "card2" ? C_CARD2 : C_CARD)
 ln := sp.ln >= 0 ? sp.ln : (k = "card2" ? C_LINE2 : C_LINE)
@@ -3530,65 +3601,39 @@ ln := sp.ln >= 0 ? sp.ln : bg
 } else if (k = "dot") {
 bg := sp.bg >= 0 ? sp.bg : C_SUB
 ln := bg
-} else if (k = "keycap") {
-bg := sp.bg >= 0 ? sp.bg : C_KEYBG
-ln := sp.ln >= 0 ? sp.ln : C_LINE
-fg := C_SUB
-} else if (k = "tab") {
-if (sp.tag = gView) {
-bg := C_ACC, fg := 0xFFFFFF
-} else {
-bg := hov ? C_SEGH : C_SEG, fg := C_SUB
-}
-} else if (k = "seg") {
-if (sp.tag = gScale) {
-bg := 0xFFFFFF, fg := C_ACC
-} else {
-bg := hov ? C_SEGH : C_SEG, fg := C_SUB
-}
 } else if (k = "sys") {
-if (sp.tag = 1) {
-bg := hov ? C_CLOSEH : C_BG, fg := hov ? C_RED : C_SUB
-} else {
-bg := hov ? C_SEGH : C_BG, fg := C_SUB
-if (sp.tag = 2)
-dtxt := gMaxed ? "▣" : "□"
-}
+bg := hov ? (sp.tag = 1 ? C_CLOSEH : C_ACCWEAK) : C_BG
+fg := (hov && sp.tag = 1) ? C_ERR : C_SUB
+dtxt := ""
 } else if (k = "btn") {
-bg := prs ? Shade(C_ACC, 0.85) : (hov ? Shade(C_ACC, 0.92) : C_ACC)
-fg := 0xFFFFFF
-} else if (k = "btn2") {
-bg := prs ? C_SEGH : (hov ? C_FIELD : C_CARD)
-fg := (sp.tag = "ink") ? C_INK : C_SUB, ln := C_LINE
-} else if (k = "btn2h") {
-bg := prs ? C_SEGH : (hov ? C_FIELD : C_CARD)
-fg := C_SUB, ln := C_LINE
-} else if (k = "btnpri") {
-bg := prs ? 0x111418 : (hov ? 0x2A3038 : C_INK)
+bg := prs ? C_ACCPRS : (hov ? C_ACCHOV : C_ACC)
 fg := 0xFFFFFF, ln := bg
-} else if (k = "warn") {
-bg := C_RED, fg := 0xFFFFFF, ln := C_RED
+} else if (k = "btn2" || k = "btn2h") {
+bg := prs ? C_ACCWEAK : (hov ? C_FIELD : C_CARD)
+fg := C_SUB, ln := C_LINE
+if (k = "btn2" && sp.HasProp("on") && sp.on) {
+; 历史面板打开期间按钮显示选中态，再点即关
+bg := C_ACCWEAK, fg := C_ACC, ln := C_ACC
 }
-if (IsDimCtl(hi)) {
-fg := C_DIMTXT
-if (k = "btn" || k = "btn2" || k = "btn2h" || k = "btnpri") {
-bg := hov ? C_SEGH : C_BG
-ln := C_DIMLINE
-} else if (k = "warn") {
-bg := 0xF7DCD8, ln := 0xEBC0BA, fg := 0x9C2A20
+} else if (k = "pri") {
+bg := prs ? C_ACCPRS : (hov ? C_ACCHOV : C_ACC)
+fg := 0xFFFFFF, ln := bg
+dtxt := ""
+} else if (k = "status") {
+bg := C_BG, ln := -1
+dtxt := ""
+}
+if (dim) {
+if (k = "btn" || k = "btn2" || k = "btn2h" || k = "pri") {
+fg := C_DIM, bg := k = "pri" ? 0xE4E7EB : C_CARD
+ln := k = "pri" ? bg : C_LINE
 } else if (k = "dot") {
 bg := C_DIMLINE, ln := C_DIMLINE
-} else if (k = "keycap") {
-bg := C_KEYBG, ln := C_DIMLINE, fg := C_HINT
 }
 }
 sur := C_BG
-if (k = "tab")
-sur := C_SEG
-else if (k = "seg" || k = "sys" || k = "btn2" || k = "btn2h" || k = "btnpri" || k = "keycap")
-sur := C_BG
-else if (k = "dot" || k = "band")
-sur := IsDimCtl(hi) ? C_PANEOFF : C_CARD
+if (k = "dot" || k = "band")
+sur := dim ? C_PANEOFF : C_CARD
 sb := DllCall("gdi32\CreateSolidBrush", "uint", BGR(sur), "ptr")
 sr := Buffer(16)
 NumPut("int", x, "int", y, "int", x + w, "int", y + h, sr)
@@ -3605,10 +3650,15 @@ DllCall("gdiplus\GdipDrawImageRectI", "ptr", gfx, "ptr", gTitleImg, "int", x, "i
 DllCall("gdiplus\GdipDeleteGraphics", "ptr", gfx, "int")
 }
 }
-if (k = "btn2h") {
-DrawBtn2H(hdc, x, y, w, h, sp.txt, sp.tag, IsDimCtl(hi))
+if (k = "pri")
+DrawPriBtn(hdc, x, y, w, h, sp.txt, sp.tag, dim)
+if (k = "status") {
+DrawStatusLine(hdc, x, y, w, h, sp.txt, sp.tag)
+return 1
 }
-if (k != "frame" && k != "card" && k != "band" && k != "dot" && k != "btn2h") {
+if (k = "sys")
+DrawSysGlyph(hdc, x, y, w, h, sp.tag, fg)
+if (k != "frame" && k != "card" && k != "band" && k != "dot" && k != "pri" && k != "sys") {
 hf := DllCall("user32\SendMessageW", "ptr", hi, "uint", 0x0031, "ptr", 0, "ptr", 0, "ptr")
 of := 0
 if (hf)
@@ -3622,6 +3672,67 @@ if (of)
 DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", of)
 }
 return 1
+}
+; 唯一实心主按钮：10pt 白字 + 右上 8.5pt 键位徽标（无边框方块）
+DrawPriBtn(hdc, x, y, w, h, dtxt, cap, dim) {
+global FONT_CN, FONT_NUM
+namF := MakeFontPt(10, FONT_CN, true)
+capF := MakeFontPt(8.5, FONT_NUM, true)
+old := DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", namF, "ptr")
+DllCall("gdi32\SetBkMode", "ptr", hdc, "int", 1)
+DllCall("gdi32\SetTextColor", "ptr", hdc, "uint", BGR(dim ? C_DIM : 0xFFFFFF))
+rc := Buffer(16)
+NumPut("int", x + sx(10), "int", y, "int", x + w - sx(30), "int", y + h, rc)
+DllCall("user32\DrawTextW", "ptr", hdc, "wstr", dtxt, "int", -1, "ptr", rc, "uint", 0x825)
+if (cap != "") {
+DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", capF, "ptr")
+DllCall("gdi32\SetTextColor", "ptr", hdc, "uint", BGR(dim ? C_DIM : 0xD6E4FD))
+NumPut("int", x + w - sx(30), "int", y, "int", x + w - sx(6), "int", y + h, rc)
+DllCall("user32\DrawTextW", "ptr", hdc, "wstr", cap, "int", -1, "ptr", rc, "uint", 0x825)
+}
+if (old)
+DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", old, "ptr")
+}
+; 状态行：左=动态状态，右=当前区最相关的两个键位（单控件，零新增弹窗）
+DrawStatusLine(hdc, x, y, w, h, left, keys) {
+global FONT_CN, gDpi
+f := MakeFontPt(9, FONT_CN, false)
+old := DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", f, "ptr")
+DllCall("gdi32\SetBkMode", "ptr", hdc, "int", 1)
+rc := Buffer(16)
+DllCall("gdi32\SetTextColor", "ptr", hdc, "uint", BGR(C_SUB))
+NumPut("int", x, "int", y, "int", x + w - sx(150), "int", y + h, rc)
+DllCall("user32\DrawTextW", "ptr", hdc, "wstr", left, "int", -1, "ptr", rc, "uint", 0x8824)
+DllCall("gdi32\SetTextColor", "ptr", hdc, "uint", BGR(C_CAP))
+NumPut("int", x + w - sx(200), "int", y, "int", x + w, "int", y + h, rc)
+DllCall("user32\DrawTextW", "ptr", hdc, "wstr", keys, "int", -1, "ptr", rc, "uint", 0x8826)
+if (old)
+DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", old, "ptr")
+}
+; 窗口三键用 1px 线条自绘（Win7 无可靠图标字体）
+DrawSysGlyph(hdc, x, y, w, h, tag, fg) {
+gfx := 0, pen := 0
+if DllCall("gdiplus\GdipCreateFromHDC", "ptr", hdc, "ptr*", &gfx, "int")
+return
+if (!gfx)
+return
+DllCall("gdiplus\GdipSetSmoothingMode", "ptr", gfx, "int", 4)
+DllCall("gdiplus\GdipCreatePen1", "uint", 0xFF000000 | fg, "float", 1, "int", 2, "ptr*", &pen, "int")
+cx := x + w // 2, cy := y + h // 2
+d := sx(4)
+if (tag = 0) {
+DllCall("gdiplus\GdipDrawLineI", "ptr", gfx, "ptr", pen, "int", cx - d, "int", cy, "int", cx + d, "int", cy)
+} else if (tag = 2) {
+DllCall("gdiplus\GdipDrawLineI", "ptr", gfx, "ptr", pen, "int", cx - d, "int", cy - d, "int", cx + d, "int", cy - d)
+DllCall("gdiplus\GdipDrawLineI", "ptr", gfx, "ptr", pen, "int", cx + d, "int", cy - d, "int", cx + d, "int", cy + d)
+DllCall("gdiplus\GdipDrawLineI", "ptr", gfx, "ptr", pen, "int", cx + d, "int", cy + d, "int", cx - d, "int", cy + d)
+DllCall("gdiplus\GdipDrawLineI", "ptr", gfx, "ptr", pen, "int", cx - d, "int", cy + d, "int", cx - d, "int", cy - d)
+} else {
+DllCall("gdiplus\GdipDrawLineI", "ptr", gfx, "ptr", pen, "int", cx - d, "int", cy - d, "int", cx + d, "int", cy + d)
+DllCall("gdiplus\GdipDrawLineI", "ptr", gfx, "ptr", pen, "int", cx + d, "int", cy - d, "int", cx - d, "int", cy + d)
+}
+DllCall("gdiplus\GdipDeletePen", "ptr", pen, "int")
+DllCall("gdiplus\GdipDeleteGraphics", "ptr", gfx, "int")
 }
 MakeFontPt(pt, face, bold := false) {
 global gScale, gDpi, gFontCache
@@ -3639,52 +3750,12 @@ h := DllCall("gdi32\CreateFontW", "int", -Max(px, 6), "int", 0, "int", 0, "int",
 gFontCache[key] := h
 return h
 }
-DrawBtn2H(hdc, x, y, w, h, dtxt, pt, dim) {
-global FONT_MONO, FONT_UI, C_MUT, C_HDRDIM, C_DIMTXT, C_SUB, C_KEYBG, C_BG, C_LINE, C_DIMLINE
-p := InStr(dtxt, "|")
-cap := p ? SubStr(dtxt, 1, p - 1) : ""
-nam := p ? SubStr(dtxt, p + 1) : dtxt
-if (!pt || pt < 8)
-pt := 9
-capF := MakeFontPt(7, FONT_MONO, true)
-namF := MakeFontPt(pt, FONT_UI, false)
-capPx := Round(7 * (IsSet(gScale) ? gScale : 1) * (IsSet(gDpi) ? gDpi : 96) / 72)
-chH := capPx + sx(4)
-namPx := Round(pt * (IsSet(gScale) ? gScale : 1) * (IsSet(gDpi) ? gDpi : 96) / 72)
-old := DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", capF, "ptr")
-sz := Buffer(8, 0)
-DllCall("gdi32\GetTextExtentPoint32W", "ptr", hdc, "wstr", cap, "int", StrLen(cap), "ptr", sz)
-cw := NumGet(sz, 0, "int")
-chW := cw + sx(9)
-cx := x + (w - chW) // 2, cy := y + sx(3)
-if (cx < x + sx(2))
-cx := x + sx(2)
-GdipRound(hdc, cx, cy, chW, chH, sx(3), dim ? C_BG : C_KEYBG, dim ? C_DIMLINE : C_LINE)
-DllCall("gdi32\SetBkMode", "ptr", hdc, "int", 1)
-DllCall("gdi32\SetTextColor", "ptr", hdc, "uint", BGR(dim ? C_DIMTXT : C_HDRDIM))
-rc := Buffer(16)
-NumPut("int", cx, "int", cy, "int", cx + chW, "int", cy + chH, rc)
-DllCall("user32\DrawTextW", "ptr", hdc, "wstr", cap, "int", -1, "ptr", rc, "uint", 0x825)
-if (old)
-DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", old, "ptr")
-old2 := DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", namF, "ptr")
-DllCall("gdi32\SetBkMode", "ptr", hdc, "int", 1)
-DllCall("gdi32\SetTextColor", "ptr", hdc, "uint", BGR(dim ? C_DIMTXT : C_SUB))
-ny2 := y + h - sx(2)
-ny1 := ny2 - (namPx + sx(4))
-if (ny1 < cy + chH)
-ny1 := cy + chH
-NumPut("int", x + sx(2), "int", ny1, "int", x + w - sx(2), "int", ny2, rc)
-DllCall("user32\DrawTextW", "ptr", hdc, "wstr", nam, "int", -1, "ptr", rc, "uint", 0x825)
-if (old2)
-DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", old2, "ptr")
-}
 OnMeasureItem(wp, lp, msg, hwnd) {
 global gScale
 if !IsSet(gScale)
 return
 if (NumGet(lp, 0, "uint") = 2)
-NumPut("uint", sx(20), lp, 16)
+NumPut("uint", sx(17), lp, 16)
 }
 GdipRound(hdc, x, y, w, h, rad, rgb, lnRgb := -1) {
 gfx := 0, path := 0, brush := 0, pen := 0, path2 := 0
@@ -3725,11 +3796,34 @@ DllCall("gdiplus\GdipAddPathRectangleI", "ptr", path, "int", x, "int", y, "int",
 }
 return path
 }
+; P0-2：32 位 user32 不导出 SetWindowLongPtrW/GetWindowLongPtrW，只能走 SetWindowLongW/GetWindowLongW
+GetLongPtr(h, idx) {
+if (A_PtrSize = 8)
+return DllCall("user32\GetWindowLongPtrW", "ptr", h, "int", idx, "ptr")
+return DllCall("user32\GetWindowLongW", "ptr", h, "int", idx, "ptr")
+}
+SetLongPtr(h, idx, v) {
+if (A_PtrSize = 8)
+return DllCall("user32\SetWindowLongPtrW", "ptr", h, "int", idx, "ptr", v, "ptr")
+return DllCall("user32\SetWindowLongW", "ptr", h, "int", idx, "ptr", v, "ptr")
+}
+IsWin11() {
+static v := -1
+if (v >= 0)
+return v
+; RTL_OSVERSIONINFOW = 276 字节，dwOSVersionInfoSize 必须等于结构体大小，否则返回 STATUS_INVALID_PARAMETER
+buf := Buffer(276, 0)
+NumPut("uint", 276, buf, 0)
+v := 0
+if (DllCall("ntdll\RtlGetVersion", "ptr", buf) = 0)
+v := (NumGet(buf, 12, "uint") >= 22000)
+return v
+}
 Subclass(h) {
 global gSubProc, gEditOrig
 if gEditOrig.Has(h)
 return
-gEditOrig[h] := DllCall("user32\SetWindowLongPtrW", "ptr", h, "int", -4, "ptr", gSubProc, "ptr")
+gEditOrig[h] := SetLongPtr(h, -4, gSubProc)
 }
 SubWndProc(h, m, w, l) {
 global gEditOrig, gEditBg, gRowByHwnd, gHistOpen, gView
@@ -3753,24 +3847,42 @@ return
 cw := NumGet(rc, 8, "int"), ch := NumGet(rc, 12, "int")
 if (cw < 8 || ch < 8)
 return
-if (IsSet(gFocusEdit) && gFocusEdit && h = gFocusEdit)
+hdc := DllCall("user32\GetDC", "ptr", h, "ptr")
+if (!hdc)
 return
+sr := Buffer(16)
+if (IsSet(gFocusEdit) && gFocusEdit && h = gFocusEdit) {
+; L2：焦点格 2px 主色整圈框；整数像素落笔，1× / 1.25× 都不发虚
+fb := DllCall("gdi32\CreateSolidBrush", "uint", BGR(C_ACC), "ptr")
+loop 4 {
+e := A_Index
+if (e = 1)
+NumPut("int", 0, "int", 0, "int", cw, "int", 2, sr)
+else if (e = 2)
+NumPut("int", 0, "int", ch - 2, "int", cw, "int", ch, sr)
+else if (e = 3)
+NumPut("int", 0, "int", 0, "int", 2, "int", ch, sr)
+else
+NumPut("int", cw - 2, "int", 0, "int", cw, "int", ch, sr)
+DllCall("user32\FillRect", "ptr", hdc, "ptr", sr, "ptr", fb)
+}
+DllCall("gdi32\DeleteObject", "ptr", fb)
+DllCall("user32\ReleaseDC", "ptr", h, "ptr", hdc)
+return
+}
 isCell := IsSet(gCellByHwnd) && gCellByHwnd.Has(h)
 v := IsSet(gView) ? gView : "count"
 active := isCell ? (v = "ledger") : (v = "count")
 hasVal := DllCall("user32\GetWindowTextLengthW", "ptr", h, "int") > 0
+; 描边主导是本轮要压掉的噪声：默认只留行线，只有累加区空格保留一列侧线
 if (!active)
-sides := isCell ? 2 : 15
+sides := 2
 else if (isCell && !hasVal)
 sides := 2 + (gCellByHwnd[h].col = 1 ? 4 : 8)
 else
-sides := 15
-hdc := DllCall("user32\GetDC", "ptr", h, "ptr")
-if (!hdc)
-return
-fbr := DllCall("gdi32\CreateSolidBrush", "uint", BGR(active ? C_FRAME : C_INACTLN), "ptr")
+sides := 2
+fbr := DllCall("gdi32\CreateSolidBrush", "uint", BGR(C_LINE), "ptr")
 rbr := DllCall("gdi32\CreateSolidBrush", "uint", BGR(C_ROWLN), "ptr")
-sr := Buffer(16)
 loop 4 {
 e := A_Index
 if !(sides & (1 << (e - 1)))
@@ -3783,9 +3895,7 @@ else if (e = 3)
 NumPut("int", 0, "int", 0, "int", 1, "int", ch, sr)
 else
 NumPut("int", cw - 1, "int", 0, "int", cw, "int", ch, sr)
-br := fbr
-if (e = 2 && isCell)
-br := rbr
+br := (e = 2) ? rbr : fbr
 DllCall("user32\FillRect", "ptr", hdc, "ptr", sr, "ptr", br)
 }
 DllCall("gdi32\DeleteObject", "ptr", fbr)
@@ -3824,6 +3934,15 @@ global gRatePct
 v := IniRead(CfgPath(), "cfg", "RATEPCT", "100")
 gRatePct := IsInteger(v) ? Clamp(Integer(v), 0, 200) : 100
 WriteRateFile()
+UpdateRateBtn()
+}
+UpdateRateBtn() {
+global gBtnRate, gRatePct, gDraw
+if (!IsSet(gBtnRate) || !gBtnRate || !IsSet(gDraw) || !gDraw.Has(gBtnRate.Hwnd))
+return
+sp := gDraw[gBtnRate.Hwnd]
+sp.txt := "语速 " gRatePct "%"
+Invalidate(gBtnRate.Hwnd)
 }
 WriteRateFile() {
 global gRatePct
@@ -3883,6 +4002,7 @@ if (np = gRatePct)
 return
 gRatePct := np
 WriteRateFile()
+UpdateRateBtn()
 try IniWrite(np, CfgPath(), "cfg", "RATEPCT")
 if (IsSet(gRateWin) && gRateWin)
 DllCall("user32\RedrawWindow", "ptr", gRateWin.Hwnd, "ptr", 0, "ptr", 0, "uint", 0x0585)
