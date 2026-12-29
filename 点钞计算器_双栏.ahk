@@ -8,16 +8,14 @@ PANE_DX  := 208
 APP_TITLE := "点钞计算器"
 H_COUNT  := 439
 H_LEDGER := 622
-GRID_TOP := 82
-GRID_BOT := 462
+GRID_TOP := 80
 ROW_H    := 19
 GRID_ROWS:= 19
 gWin := 0, gRows := [], gRowByHwnd := Map()
 gTotalLbl := 0, gUpperLbl := 0, gBtnClose := 0, gBtnMin := 0, gSepTop := 0
 gTotalFitText := ""
-gBtnScale1 := 0, gBtnScale2 := 0, gBtnMax := 0
+gBtnMax := 0
 gFocusEdit := 0, gBrushFocus := Map()
-gFbox1 := 0, gFbox2 := 0
 gDpi := 96
 gColorCtrls := Map()
 gColorBrushes := Map()
@@ -69,30 +67,43 @@ gCardLedger := 0
 gGdip := 0, gSubProc := 0, gTitleImg := 0
 gRatePct := 100, gRateWin := 0, gRateOpen := false, gBtnRate := 0
 gRateWheelAcc := 0
-global C_BG := 0xF7F8FA, C_CARD := 0xFFFFFF, C_LINE := 0xE8EAEE, C_FRAME := 0xE2E5E9
-global C_INK := 0x1B1F24, C_SUB := 0x5C636B, C_MUT := 0x9AA1A9
-global C_ACC := 0x2F6FEB, C_ACCDK := 0x17457E, C_TINT := 0xEDF3FE
-global C_FIELD := 0xF0F2F4, C_FIELDLN := 0xE8EAEE
-global C_FOCUSBG := 0xF5F9FF, C_FOCUSLN := 0x2F6FEB
-global C_SEG := 0xEDF1F6, C_SEGH := 0xE4E9F0
-global C_WARNBG := 0xFDF3E3, C_WARNLN := 0xEFD9B4, C_WARNFG := 0x9A6700
-global C_RED := 0xC0392B, C_GREEN := 0x1E8449
-global C_ZEBRA := 0xF6F8FA, C_CLOSEH := 0xFBE9E7
-global C_CARD2 := 0xFCFDFE, C_LINE2 := 0xF0F2F5, C_ROWLN := 0xF2F4F7
-global C_DIFFWARN := 0xB4690E
-global C_HINT := 0x5C636B
-global C_ROWACT := 0xF2F7FF, C_SUMSTRIP := 0xFBFCFE, C_GRIDGROUP := 0xD9E0E8, C_KEYBG := 0xEEF2F7
-global C_HDRDIM := 0x6B7480, C_DIMTXT := 0x767E88, C_DIMLINE := 0xE9EDF2
-global C_PANEOFF := 0xF3F5F8, C_PANEOFFLN := 0xE6EAEF, C_INACTLN := 0xE9EDF2, C_DIMDOT := 0xC7CDD5
-global FONT_UI := "Segoe UI", FONT_MONO := "Consolas", FONT_BTN := "Segoe UI"
-global FONT_NUM := "Segoe UI", FONT_SEMI := "Segoe UI Semibold"
+; ── v5 色彩 token（14 个，全部 Win7 安全）──────────────────────────
+global C_BG      := 0xF4F5F7   ; bg        页面底，比卡片低一档
+global C_CARD    := 0xFFFFFF   ; card      激活卡、结果卡
+global C_CARDOFF := 0xEEF0F3   ; card-off  未激活卡
+global C_LINE    := 0xE6E8EC   ; line      卡片/输入框/次按钮描边
+global C_LINESFT := 0xF1F3F6   ; line-soft 表格行分隔
+global C_ACC     := 0x2F6FEB   ; acc       主色：主按钮、焦点框、顶线、选中
+global C_ACCHOV  := 0x1F5BD8   ; acc-hover
+global C_ACCPRS  := 0x1A4CC0   ; acc 按下
+global C_ACCWEAK := 0xEAF1FE   ; acc-weak  选中段底、焦点行底
+global C_INK     := 0x1A1D21   ; ink       标题、数字
+global C_SUB     := 0x5B6169   ; sub       标签、次按钮
+global C_CAP     := 0x7B828B   ; cap       表头、结果标签
+global C_DIM     := 0xA8AEB6   ; dim       未激活侧全部文字
+global C_WARN    := 0xA86412   ; warn      2 角核对、差额≠0
+global C_WARNBG  := 0xFBF3E6   ; warn 底
+global C_OK      := 0x1D7A4C   ; ok        差额为 0
+global C_OKBG    := 0xECF6F0   ; ok 底
+global C_ERR     := 0xB42318   ; 真错误（全场唯一高饱和红）
+; 旧名映射：既有调用点保持不动，值统一归到上面的 token
+global C_CARD2 := C_CARD, C_FRAME := C_LINE, C_LINE2 := C_LINESFT
+global C_MUT := C_DIM, C_HDRDIM := C_CAP, C_DIMTXT := C_DIM
+global C_DIFFWARN := C_WARN, C_WARNFG := C_WARN, C_RED := C_ERR, C_GREEN := C_OK
+global C_ROWLN := 0xF4F6F8, C_INACTLN := C_LINESFT, C_PANEOFFLN := C_LINE
+global C_DIMLINE := C_LINESFT, C_DIMDOT := 0xC7CDD5
+global C_PANEOFF := C_CARDOFF, C_ROWACT := C_ACCWEAK, C_FOCUSBG := C_CARD
+global C_FOCUSLN := C_ACC, C_FIELD := 0xF7F8FA
+global C_SEGH := 0xF0F2F5, C_CLOSEH := 0xF7E7E4
+global C_SUMSTRIP := 0xF7F8FA, C_GRIDGROUP := 0xE1E5EA
+; ── 字体：中文显式雅黑（Win7 自带），数字 Consolas ─────────────────
+global FONT_CN := "Microsoft YaHei", FONT_LAT := "Segoe UI"
+global FONT_NUM := "Consolas", FONT_MONO := "Consolas"
+global FONT_UI := "Microsoft YaHei", FONT_BTN := "Microsoft YaHei", FONT_SEMI := "Microsoft YaHei"
 InitDpi()
 OnError(LogScriptError)
 InitGdip()
-FONT_UI := ResolveUiFont()
-FONT_BTN := FONT_UI
-FONT_NUM := FONT_UI
-FONT_SEMI := FONT_UI
+ResolveFonts()
 gSubProc := CallbackCreate(SubWndProc, , 4)
 LaunchVoiceWorker()
 LoadLedger()
@@ -154,13 +165,16 @@ gCatGifSrc := p
 return p
 }
 sf(pt) => Round(pt * 96 / gDpi)
-ResolveUiFont() {
-    static stack := ["Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"]
-    for name in stack {
-        if (FontFamilyOk(name))
-            return name
-    }
-    return "Segoe UI"
+ResolveFonts() {
+    global FONT_CN, FONT_LAT, FONT_NUM, FONT_MONO
+    global FONT_UI, FONT_BTN, FONT_SEMI
+    ; P0-3：中文先选雅黑，缺失回退宋体；拉丁/数字单列，避免 GDI 字体链接随系统漂移
+    if !FontFamilyOk(FONT_CN)
+        FONT_CN := FontFamilyOk("SimSun") ? "SimSun" : FONT_LAT
+    if !FontFamilyOk(FONT_NUM)
+        FONT_NUM := "Courier New"
+    FONT_UI := FONT_CN, FONT_BTN := FONT_CN, FONT_SEMI := FONT_CN
+    FONT_MONO := FONT_NUM
 }
 FontFamilyOk(name) {
     global gGdip
