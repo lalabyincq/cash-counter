@@ -3527,7 +3527,7 @@ global gDraw, gHoverHwnd, gView, gScale, gTitleImg, gMaxed
 ; 旧代码按 64 位写死（24/32/40），32 位下 gDraw.Has(hi) 永不命中 → 卡片、按钮、色点全部不绘制。
 oW := A_PtrSize = 8 ? 24 : 20
 oD := oW + A_PtrSize
-oR := oD + A_PtrSize
+oRc := oD + A_PtrSize
 hi := NumGet(lp, oW, "ptr")
 if (!IsSet(gDraw) || !gDraw.Has(hi))
 return
@@ -3538,8 +3538,8 @@ if (sp.kind = "hlist") {
 iid := NumGet(lp, 8, "uint")
 sel := (NumGet(lp, 16, "uint") & 1) != 0
 hdc := NumGet(lp, oD, "ptr")
-x := NumGet(lp, oR, "int"), y := NumGet(lp, oR + 4, "int")
-w := NumGet(lp, oR + 8, "int") - x, h := NumGet(lp, oR + 12, "int") - y
+x := NumGet(lp, oRc, "int"), y := NumGet(lp, oRc + 4, "int")
+w := NumGet(lp, oRc + 8, "int") - x, h := NumGet(lp, oRc + 12, "int") - y
 if (w <= 0 || h <= 0 || !hdc)
 return 1
 buf := Buffer(1024, 0)
@@ -3580,8 +3580,8 @@ DllCall("gdi32\SelectObject", "ptr", hdc, "ptr", of, "ptr")
 return 1
 }
 hdc := NumGet(lp, oD, "ptr")
-x := NumGet(lp, oR, "int"), y := NumGet(lp, oR + 4, "int")
-w := NumGet(lp, oR + 8, "int") - x, h := NumGet(lp, oR + 12, "int") - y
+x := NumGet(lp, oRc, "int"), y := NumGet(lp, oRc + 4, "int")
+w := NumGet(lp, oRc + 8, "int") - x, h := NumGet(lp, oRc + 12, "int") - y
 if (w <= 0 || h <= 0 || !hdc)
 return 1
 st := NumGet(lp, 16, "uint")
